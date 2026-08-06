@@ -1,3 +1,5 @@
+[![android-ci](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/actions/workflows/android-ci.yml/badge.svg)](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/actions/workflows/android-ci.yml)
+
 # ZERO ONE Mobile
 
 Private mobile command center for the TalkToAI stack — **OpenZero**, **ZeroThink**, **ZMail**, and **CallChat** — as:
