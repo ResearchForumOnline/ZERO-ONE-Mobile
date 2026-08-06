@@ -1,0 +1,31 @@
+# Paste into Play Console → App content → Data safety (manual checklist)
+
+approx_users_data_collected: false
+# Shell collects no analytics. Workspaces are third-party HTTPS sites.
+
+permissions:
+  - INTERNET: required for workspaces
+  - CAMERA: optional, CallChat only
+  - RECORD_AUDIO: optional, CallChat only
+  - ACCESS_NETWORK_STATE: connectivity banner
+
+data_types:
+  - name: App interactions
+    collected: false
+  - name: Device or other IDs
+    collected: false
+  - name: Photos and videos
+    collected: false  # only if user uses CallChat/workspace features under their policy
+  - name: Audio files
+    collected: false
+
+encryption_in_transit: true  # HTTPS
+users_can_request_deletion: false  # no account stored by shell
+independent_security_review: false
+
+third_party_workspaces:
+  - OpenZero: https://openzero.talktoai.org/
+  - ZeroThink: https://zerothink.talktoai.org/
+  - ZMail: https://webmail.zmail.my/
+  - CallChat: https://callchat.org/
+  note: Each has its own privacy policy when user signs in.

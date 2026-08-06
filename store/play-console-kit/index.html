@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZERO ONE — Google Play publish kit</title>
+  <style>
+    :root{color-scheme:dark;--c:#16e8d5;--g:#00ff85;--m:#9aacc2;--bg:#05070b}
+    body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:#eef3ff;padding:28px}
+    main{max-width:880px;margin:auto}
+    a{color:var(--c)} h1{font-size:clamp(28px,5vw,40px);letter-spacing:-.04em}
+    .card{border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:18px;margin:14px 0;background:rgba(255,255,255,.03)}
+    .btn{display:inline-flex;margin:6px 8px 6px 0;padding:12px 16px;border-radius:999px;background:linear-gradient(135deg,var(--c),var(--g));color:#032521;font-weight:700;text-decoration:none}
+    .btn2{background:transparent;border:1px solid rgba(255,255,255,.2);color:#fff}
+    code,pre{background:#111;padding:2px 6px;border-radius:6px}
+    pre{padding:12px;overflow:auto}
+    .muted{color:var(--m)}
+  </style>
+</head>
+<body>
+<main>
+  <p class="muted">Google Play Console kit · package <code>org.talktoai.zeroone</code></p>
+  <h1>Upload ZERO ONE to your Play account</h1>
+  <p class="muted">Your developer account is already paid. Open Console, create the app once, then drag the AAB from this kit.</p>
+
+  <div class="card">
+    <h2>1. Open Play Console</h2>
+    <a class="btn" href="https://play.google.com/console" target="_blank" rel="noopener">Open play.google.com/console ↗</a>
+    <a class="btn btn2" href="CONSOLE_CLICKPATH.md">Step-by-step guide</a>
+  </div>
+
+  <div class="card">
+    <h2>2. Download upload files</h2>
+    <a class="btn" href="bin/ZERO-ONE-0.1.1-android-release.aab">AAB for Play (signed)</a>
+    <a class="btn btn2" href="bin/ZERO-ONE-0.1.1-android-release.apk">APK sideload</a>
+    <a class="btn btn2" href="upload_certificate.pem">Upload certificate (.pem)</a>
+    <a class="btn btn2" href="graphics/feature-graphic.jpg">Feature graphic</a>
+    <a class="btn btn2" href="graphics/phone-01-home.jpg">Screenshot 1</a>
+    <a class="btn btn2" href="graphics/phone-02-help.jpg">Screenshot 2</a>
+  </div>
+
+  <div class="card">
+    <h2>3. Listing text (copy)</h2>
+    <p><strong>Title:</strong> <code>ZERO ONE</code></p>
+    <p><strong>Short:</strong> Private shell for OpenZero, ZeroThink, ZMail &amp; CallChat — one calm app.</p>
+    <p><strong>Privacy:</strong> <a href="https://talktoai.org/ZeroOne/privacy-mobile">talktoai.org/ZeroOne/privacy-mobile</a></p>
+    <p><a href="listings/en-US/full-description.txt">Full description file</a> · <a href="DATA_SAFETY.yml">Data safety guide</a> · <a href="UPLOAD_KEY.txt">Key fingerprints</a></p>
+  </div>
+
+  <div class="card">
+    <h2>4. After first Console create — optional API</h2>
+    <p class="muted">Invite a Google Cloud service account in Play Console → Users and permissions, save JSON to this PC as <code>~/.zero-one-secrets/play-service-account.json</code>, then we can upload future builds with one command.</p>
+    <pre>node scripts/play-upload.mjs --track internal</pre>
+  </div>
+
+  <p class="muted"><a href="/ZeroOne/">← ZERO ONE downloads</a></p>
+</main>
+</body>
+</html>
