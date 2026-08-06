@@ -1,0 +1,129 @@
+# F-Droid / fdroiddata-style build metadata for ZERO ONE Mobile
+# Package: org.talktoai.zeroone
+#
+# This file is a draft recipe kept in-app for maintainers. To publish on F-Droid:
+# 1. Fork https://gitlab.com/fdroid/fdroiddata
+# 2. Copy this file to fdroiddata/metadata/org.talktoai.zeroone.yml
+# 3. Set Builds[].commit to a public git tag/commit that contains this versionCode
+# 4. Open a merge request (see store/ALT_STORES.md)
+#
+# IMPORTANT — signing & reproducibility
+# -------------------------------------
+# • The APK/AAB at talktoai.org/ZeroOne/ are signed with the developer *upload*
+#   keystore (Play App Signing upload key). They are for sideload / Play only.
+# • F-Droid rebuilds from source on its servers and signs with the F-Droid key.
+#   Users cannot upgrade between a sideload/Play APK and an F-Droid APK without
+#   uninstalling first (different signatures).
+# • Ideal path: F-Droid server build (this recipe). Do not submit prebuilt
+#   Binaries: for inclusion in the main F-Droid repo unless using a documented
+#   exception; main repo expects free, source-built packages.
+# • Capacitor apps need npm + cap sync before Gradle. The recipe below mirrors
+#   scripts/build-android-release.ps1 without applying the private keystore
+#   (unsigned by Gradle; F-Droid re-signs).
+
+Categories:
+  - Internet
+  - System
+
+License: Apache-2.0
+
+AuthorName: QUANTUMENCRYPTION1 LTD
+AuthorWebSite: https://talktoai.org/
+
+WebSite: https://talktoai.org/ZeroOne/
+SourceCode: https://github.com/ResearchForumOnline/ZERO-ONE-Mobile
+IssueTracker: https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/issues
+Changelog: https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases
+
+# Hosted privacy text used by store listings
+PrivacyPolicy: https://talktoai.org/ZeroOne/privacy-mobile.html
+
+Name: ZERO ONE
+AutoName: ZERO ONE
+
+Summary: Mobile command center for OpenZero, ZeroThink, ZMail and CallChat
+Description: |-
+    ZERO ONE is a thin mobile shell for the TalkToAI stack. Open four
+    workspaces without juggling bookmarks:
+
+    * OpenZero — free AI panel
+    * ZeroThink — research and deeper reasoning
+    * ZMail — secure mail
+    * CallChat — voice and video when you need it
+
+    Install once. Sign in to each service as needed. Traffic is HTTPS only.
+    Camera and microphone are requested only when you use CallChat.
+
+    The app itself does not embed advertising or analytics SDKs. Local
+    preferences (last workspace, onboarding, open mode) stay on the device.
+    When you open a workspace, that service’s own privacy policy applies.
+
+    Also available as an installable PWA:
+    https://talktoai.org/ZeroOne/app/
+
+RepoType: git
+Repo: https://github.com/ResearchForumOnline/ZERO-ONE-Mobile.git
+
+# Network-dependent shell: loads remote first-party/third-party workspaces.
+AntiFeatures:
+  - NonFreeNet
+
+Builds:
+  - versionName: '0.1.1'
+    versionCode: 3
+    # Pin to a public commit/tag that ships versionName 0.1.1 / versionCode 3
+    # in android/app/build.gradle. Update when tagging the store release.
+    commit: 4627afac10da627bac86c5264e6846903e5c32a8
+    subdir: android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-21-jdk-headless npm
+      # Node from distro may be older than package.json engines; if build fails,
+      # install Node 20+ via the F-Droid node recipe / nvm pattern used by
+      # other Vite apps in fdroiddata.
+    init: |
+      # Run from repo root (parent of android/)
+      cd ../..
+      npm ci
+      npm run build
+      npx cap sync android
+    gradle:
+      - yes
+    # Keystore must not be present; release type signs only if
+    # android/keystore.properties exists (gitignored). F-Droid signs the APK.
+    scandelete:
+      - node_modules
+      - dist
+      - android/app/build
+      - android/build
+      - android/capacitor-cordova-android-plugins/build
+    # Generated web assets / binaries if any leak into the tree
+    scanignore:
+      - android/app/src/main/assets/public
+    # Optional: force reproducible Java toolchain
+    # gradleprops:
+    #   - org.gradle.java.home=/usr/lib/jvm/java-21-openjdk-amd64
+
+MaintainerNotes: |-
+    Capacitor 7 + Vite 7 + React 19. Web UI is built with npm, then
+    `npx cap sync android` copies dist/ into android assets before Gradle.
+
+    minSdk 23, targetSdk 35, compileSdk 35 (android/variables.gradle).
+    AGP 8.7.2, Gradle 8.11.1, Java 21.
+
+    No google-services.json in tree → Google Services plugin is not applied.
+    No Firebase/Play Services hard requirement for the core shell.
+
+    Sideload APK (upload-key signed, NOT F-Droid signature):
+      https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.apk
+    Verify hashes: node scripts/verify-release-hashes.mjs
+    (see release-mobile/ if present locally).
+
+    After acceptance, prefer AutoUpdateMode Tags so new v* tags are detected.
+
+ArchivePolicy: 5 versions
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: android/app/build.gradle|versionCode\s+(\d+)|.|versionName\s+"([^"]+)"
+CurrentVersion: '0.1.1'
+CurrentVersionCode: 3
