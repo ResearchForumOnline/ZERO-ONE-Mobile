@@ -1,0 +1,342 @@
+import type { AppItem, FaqItem, ToolItem } from "./types";
+
+export const APP_VERSION = "0.3.0";
+export const APP_BUILD = 5;
+
+export const CORE_APPS: AppItem[] = [
+  {
+    id: "openzero",
+    name: "OpenZero",
+    short: "AI",
+    description: "Free AI panel — models, runs, tools, and voice workflows.",
+    accent: "#00ff85",
+    url: "https://openzero.talktoai.org/",
+    category: "ai",
+    tip: "Sign in once if prompted. Your everyday AI workspace.",
+    featured: true,
+    badge: "Core",
+  },
+  {
+    id: "zerothink",
+    name: "ZeroThink",
+    short: "Think",
+    description: "Deep research studio, reasoning routes, and durable memory.",
+    accent: "#a970ff",
+    url: "https://zerothink.talktoai.org/studio",
+    category: "ai",
+    tip: "Google sign-in may open once in a secure sheet, then return here.",
+    featured: true,
+    badge: "Core",
+  },
+  {
+    id: "zmail",
+    name: "ZMail",
+    short: "Mail",
+    description: "Secure mail, files, and workspace messaging.",
+    accent: "#20c8ff",
+    url: "https://webmail.zmail.my/?_task=workspace",
+    category: "comms",
+    tip: "Stay signed in after first login on this phone.",
+    featured: true,
+    badge: "Core",
+  },
+  {
+    id: "callchat",
+    name: "CallChat",
+    short: "Call",
+    description: "Voice, video, and live presence when you need people.",
+    accent: "#ff4fd8",
+    url: "https://callchat.org/app/",
+    category: "comms",
+    tip: "Camera and microphone only when you start a call.",
+    needsMedia: true,
+    featured: true,
+    badge: "Core",
+  },
+];
+
+export const ECOSYSTEM_APPS: AppItem[] = [
+  {
+    id: "howto",
+    name: "How To store",
+    short: "Learn",
+    description: "$1 digital packs — plain-English how-tos, instant delivery.",
+    accent: "#ffd166",
+    url: "https://talktoai.org/how-to/",
+    category: "learn",
+    tip: "PayPal checkout, automated download, family-safe catalogue.",
+    badge: "Shop",
+  },
+  {
+    id: "dna",
+    name: "DNA reports",
+    short: "DNA",
+    description: "Private DNA / ancestry-style reporting products.",
+    accent: "#5eead4",
+    url: "https://talktoai.org/dna",
+    category: "learn",
+    tip: "Opens the DNA product page on talktoai.org.",
+  },
+  {
+    id: "docs",
+    name: "Docs & manuals",
+    short: "Docs",
+    description: "Ecosystem guides, manuals, and PDF packs.",
+    accent: "#93c5fd",
+    url: "https://docs.talktoai.org/",
+    category: "learn",
+    tip: "Official documentation hub for builders and operators.",
+  },
+  {
+    id: "fwp",
+    name: "FreeWebPanel",
+    short: "Panel",
+    description: "Hosting control panel — sites, SSL, mail, SQL, backups.",
+    accent: "#34d399",
+    url: "https://freewebpanel.com/",
+    category: "work",
+    tip: "Server control panel for domains and hosting ops.",
+  },
+  {
+    id: "zsec",
+    name: "ZSEC Shield",
+    short: "ZSEC",
+    description: "On-demand security scanning — full scanner on desktop.",
+    accent: "#86efac",
+    url: "https://talktoai.org/zsec/",
+    category: "secure",
+    tip: "Folder scanning ships in desktop ZERO ONE; this page explains it.",
+  },
+  {
+    id: "research",
+    name: "Research",
+    short: "Lab",
+    description: "Research Forum / TalkToAI research lane.",
+    accent: "#c4b5fd",
+    url: "https://research.talktoai.org/",
+    category: "learn",
+    tip: "Research and community context.",
+  },
+  {
+    id: "gateway",
+    name: "Gateway",
+    short: "Gate",
+    description: "TalkToAI gateway entry and infrastructure links.",
+    accent: "#67e8f9",
+    url: "https://talktoai.org/gateway",
+    category: "tools",
+    tip: "Infrastructure / gateway landing.",
+  },
+  {
+    id: "talktoai",
+    name: "TalkToAI home",
+    short: "Home",
+    description: "Main site — full ecosystem map and products.",
+    accent: "#fbbf24",
+    url: "https://talktoai.org/",
+    category: "work",
+    tip: "Product marketing site and navigation hub.",
+  },
+  {
+    id: "desktop-dl",
+    name: "Desktop app",
+    short: "PC",
+    description: "Windows, Mac, Linux installers + QR install hub.",
+    accent: "#38bdf8",
+    url: "https://talktoai.org/ZeroOne/install/",
+    category: "tools",
+    tip: "Full desktop command center with stay-signed-in and ZSEC.",
+    badge: "PC",
+  },
+  {
+    id: "github-desktop",
+    name: "Desktop source",
+    short: "Git",
+    description: "ZERO ONE Desktop — Apache-2.0 open source.",
+    accent: "#e2e8f0",
+    url: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop",
+    category: "tools",
+    tip: "Source, issues, and Windows/macOS/Linux releases.",
+  },
+  {
+    id: "github-mobile",
+    name: "Mobile source",
+    short: "Git",
+    description: "This app’s source, APKs, and release history.",
+    accent: "#cbd5e1",
+    url: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile",
+    category: "tools",
+    tip: "Releases, checksums, and store kits.",
+  },
+  {
+    id: "zmath",
+    name: "ZMath",
+    short: "Math",
+    description: "ZMath secure / research surface.",
+    accent: "#f9a8d4",
+    url: "https://talktoai.org/zmath/",
+    category: "secure",
+    tip: "Security and math research product page.",
+  },
+  {
+    id: "gallery",
+    name: "Gallery",
+    short: "Art",
+    description: "TalkToAI gallery and visual work.",
+    accent: "#fda4af",
+    url: "https://talktoai.org/gallery/",
+    category: "work",
+    tip: "Public gallery on talktoai.org.",
+  },
+  {
+    id: "photoedit",
+    name: "Photo edit",
+    short: "Edit",
+    description: "Image editing tools on TalkToAI.",
+    accent: "#a5b4fc",
+    url: "https://talktoai.org/photoedit/",
+    category: "tools",
+    tip: "Browser-based image tools.",
+  },
+];
+
+export const ALL_APPS: AppItem[] = [...CORE_APPS, ...ECOSYSTEM_APPS];
+
+export const TOOLS: ToolItem[] = [
+  {
+    id: "probe",
+    name: "Service status check",
+    description: "Ping core workspaces and show latency / reachability.",
+    action: "status",
+    accent: "#00ff85",
+  },
+  {
+    id: "checklist",
+    name: "Security checklist",
+    description: "HTTPS, permissions, desktop ZSEC, signed APK hygiene.",
+    action: "checklist",
+    accent: "#ffd166",
+  },
+  {
+    id: "bookmarks",
+    name: "Your bookmarks",
+    description: "Jump to saved links you added from any workspace.",
+    action: "bookmarks",
+    accent: "#f472b6",
+  },
+  {
+    id: "share",
+    name: "Share ZERO ONE",
+    description: "Send the install hub to a teammate or client.",
+    action: "share",
+    accent: "#20c8ff",
+  },
+  {
+    id: "copy-install",
+    name: "Copy install link",
+    description: "Clipboard: https://talktoai.org/ZeroOne/install/",
+    action: "copy",
+    url: "https://talktoai.org/ZeroOne/install/",
+    accent: "#a970ff",
+  },
+  {
+    id: "notes",
+    name: "Quick notes",
+    description: "Private notes stored only on this device.",
+    action: "notes",
+    accent: "#fb7185",
+  },
+  {
+    id: "desktop",
+    name: "Get desktop app",
+    description: "Windows stay-signed-in installer + Mac/Linux packages.",
+    action: "desktop",
+    url: "https://talktoai.org/ZeroOne/#desktop",
+    accent: "#38bdf8",
+  },
+  {
+    id: "apk",
+    name: "Android APK (latest)",
+    description: "Signed sideload package for this phone.",
+    action: "open",
+    url: "https://talktoai.org/ZeroOne/ZERO-ONE-0.3.0-android-release.apk",
+    accent: "#4ade80",
+  },
+  {
+    id: "status-json",
+    name: "Release status API",
+    description: "Machine-readable versions and download URLs.",
+    action: "open",
+    url: "https://talktoai.org/ZeroOne/status.json",
+    accent: "#94a3b8",
+  },
+];
+
+export const ASSISTANT_FAQ: FaqItem[] = [
+  {
+    q: "What is ZERO ONE?",
+    a: "A private command center for the TalkToAI stack — AI, mail, calls, learning, hosting tools, and docs — in one calm shell on phone and desktop.",
+  },
+  {
+    q: "How is this different from bookmarks?",
+    a: "Favorites, recents, search, categories, status probes, on-device notes, bookmarks, security checklist, and an assistant that routes you to the right tool. Desktop adds stay-signed-in sessions and ZSEC scanning.",
+  },
+  {
+    q: "How do I stay signed in?",
+    a: "On phone, each site keeps normal cookies. On desktop ZERO ONE 0.6.3+, ZeroThink cookies and encrypted ZMail autofill survive app restarts.",
+    link: "https://talktoai.org/ZeroOne/#desktop",
+  },
+  {
+    q: "Where is ZSEC folder scanning?",
+    a: "On-device folder scanning is a desktop feature. This app explains ZSEC and keeps camera/mic locked until CallChat needs them.",
+    link: "https://talktoai.org/zsec/",
+  },
+  {
+    q: "Install on iPhone without App Store?",
+    a: "Safari → Share → Add to Home Screen. You get a full-screen icon and offline shell caching.",
+    link: "https://talktoai.org/ZeroOne/app/",
+  },
+  {
+    q: "Is my data sold?",
+    a: "The ZERO ONE shell has no ads SDK and no analytics SDK. Workspaces (mail, AI, calls) have their own policies when you sign in.",
+    link: "https://talktoai.org/ZeroOne/privacy-mobile",
+  },
+];
+
+export const SECURITY_CHECKLIST = [
+  "Remote workspaces load over HTTPS only",
+  "Camera and microphone only for CallChat when you allow them",
+  "No advertising or analytics SDK in the ZERO ONE shell",
+  "Notes and bookmarks stay on this device unless you copy them out",
+  "Desktop ZSEC folder scanning is separate, on-demand, and inspectable",
+  "Prefer APKs and checksums from talktoai.org or official GitHub Releases",
+  "Windows SmartScreen may warn on unsigned public desktop builds",
+  "Clear local data anytime from More → Reset this device",
+];
+
+export const LINKS = {
+  installHub: "https://talktoai.org/ZeroOne/install/",
+  desktop: "https://talktoai.org/ZeroOne/#desktop",
+  mobilePrivacy: "https://talktoai.org/ZeroOne/privacy-mobile",
+  statusJson: "https://talktoai.org/ZeroOne/status.json",
+  sourceMobile: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile",
+  sourceDesktop: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop",
+  playKit: "https://talktoai.org/ZeroOne/play/",
+} as const;
+
+export function categoryLabel(cat: AppItem["category"] | "all") {
+  const map = {
+    all: "All",
+    ai: "AI",
+    comms: "Comms",
+    work: "Work",
+    learn: "Learn",
+    secure: "Secure",
+    tools: "Tools",
+  } as const;
+  return map[cat];
+}
+
+export function appById(id: string) {
+  return ALL_APPS.find((a) => a.id === id);
+}

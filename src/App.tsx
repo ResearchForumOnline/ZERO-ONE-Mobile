@@ -1,75 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
-import { Browser } from "@capacitor/browser";
-import { Capacitor } from "@capacitor/core";
-import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import { Preferences } from "@capacitor/preferences";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
+import { AppCard } from "./components/AppCard";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { IconGrid, IconMore, IconNote, IconSearch, IconSpark, IconWrench } from "./components/Icons";
+import { Toast } from "./components/Toast";
+import { Workspace } from "./components/Workspace";
+import { useAppState } from "./hooks/usePersistedState";
 import {
   ALL_APPS,
   APP_BUILD,
   APP_VERSION,
   ASSISTANT_FAQ,
   CORE_APPS,
-  DESKTOP_DOWNLOAD,
-  DESKTOP_SOURCE,
-  INSTALL_HUB,
+  LINKS,
   SECURITY_CHECKLIST,
-  SOURCE_URL,
-  STATUS_JSON,
   TOOLS,
   appById,
   categoryLabel,
-  type AppItem,
-  type OpenMode,
-  type TabId,
-} from "./services";
-
-const K = {
-  onboard: "zo-onboard-v3",
-  openMode: "zo-open-mode",
-  favorites: "zo-favorites",
-  recent: "zo-recent",
-  notes: "zo-notes",
-  lastTab: "zo-last-tab",
-};
-
-type ProbeState = "idle" | "checking" | "online" | "offline" | "error";
-type ProbeMap = Record<string, { state: ProbeState; ms?: number }>;
-
-async function tap() {
-  try {
-    if (Capacitor.isNativePlatform()) await Haptics.impact({ style: ImpactStyle.Light });
-  } catch {
-    /* web */
-  }
-}
-
-async function openUrl(url: string) {
-  if (Capacitor.isNativePlatform()) {
-    await Browser.open({ url, presentationStyle: "fullscreen" });
-    return;
-  }
-  window.open(url, "_blank", "noopener,noreferrer");
-}
-
-async function shareInstall() {
-  const data = {
-    title: "ZERO ONE",
-    text: "Private command center for AI, mail, calls and tools.",
-    url: INSTALL_HUB,
-  };
-  if (navigator.share) {
-    await navigator.share(data);
-    return;
-  }
-  await navigator.clipboard.writeText(INSTALL_HUB);
-}
-
-async function copyText(text: string) {
-  await navigator.clipboard.writeText(text);
-}
+} from "./lib/catalog";
+import { copyText, isNative, lightTap, openExternal, platformLabel, probeUrl, shareInstallLink } from "./lib/platform";
+import type { AppCategory, ProbeResult, TabId } from "./lib/types";
 
 function useOnline() {
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
@@ -86,378 +38,307 @@ function useOnline() {
   return online;
 }
 
-async function probeUrl(url: string): Promise<{ ok: boolean; ms: number }> {
-  const start = performance.now();
-  try {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 6500);
-    // no-cors so CORS does not false-fail; timing still useful
-    await fetch(url, { method: "GET", mode: "no-cors", cache: "no-store", signal: ctrl.signal });
-    clearTimeout(t);
-    return { ok: true, ms: Math.round(performance.now() - start) };
-  } catch {
-    return { ok: false, ms: Math.round(performance.now() - start) };
-  }
-}
-
 function Onboarding({ onDone }: { onDone: () => void }) {
   return (
-    <div className="onboard-backdrop" role="dialog" aria-labelledby="ob-title">
-      <div className="onboard-card">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+      <div className="modal-card onboard">
         <span className="mark">Ø</span>
-        <p className="eyebrow">ZERO ONE · MOBILE {APP_VERSION}</p>
-        <h1 id="ob-title">Not just four links. A real command center.</h1>
-        <ul className="onboard-list">
-          <li><strong>12+ apps</strong> — AI, mail, calls, shop, docs, panel, more</li>
-          <li><strong>Tools</strong> — live status checks, security checklist, share</li>
-          <li><strong>Notes</strong> — private, on-device only</li>
-          <li><strong>Favorites &amp; recents</strong> — pin what you use daily</li>
-          <li><strong>Assistant</strong> — plain answers + deep links</li>
-        </ul>
-        <button type="button" className="primary wide" onClick={onDone}>Enter command center</button>
+        <p className="eyebrow">ZERO ONE · {APP_VERSION}</p>
+        <h1 id="ob-title">A proper command center for the TalkToAI stack.</h1>
+        <div className="feature-grid">
+          <div><strong>14+ apps</strong><span>AI, mail, calls, shop, docs, panel, research</span></div>
+          <div><strong>Tools</strong><span>Status probes, security checklist, share</span></div>
+          <div><strong>Notes &amp; bookmarks</strong><span>Private, on this device only</span></div>
+          <div><strong>Assistant</strong><span>Clear answers + deep links</span></div>
+        </div>
+        <button type="button" className="btn primary block" onClick={onDone}>
+          Enter command center
+        </button>
       </div>
     </div>
   );
 }
 
-function Workspace({
-  app,
-  openMode,
-  onBack,
-  onToggleFav,
-  isFav,
-}: {
-  app: AppItem;
-  openMode: OpenMode;
-  onBack: () => void;
-  onToggleFav: () => void;
-  isFav: boolean;
-}) {
-  const native = Capacitor.isNativePlatform();
-  const preferSheet = native || openMode === "sheet";
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(!preferSheet);
-  const [key, setKey] = useState(0);
-
-  useEffect(() => {
-    if (!preferSheet) return;
-    let alive = true;
-    void (async () => {
-      try {
-        await openUrl(app.url);
-      } catch {
-        if (alive) setFailed(true);
-      }
-    })();
-    if (!native) return () => { alive = false; };
-    const sub = Browser.addListener("browserFinished", () => onBack());
-    return () => {
-      alive = false;
-      void sub.then((h) => h.remove());
-      void Browser.close().catch(() => {});
-    };
-  }, [preferSheet, native, app.url, onBack, key]);
-
-  return (
-    <div className="workspace">
-      <header className="workspace-bar" style={{ borderColor: `${app.accent}55` }}>
-        <button type="button" className="back" onClick={onBack} aria-label="Back">←</button>
-        <div>
-          <strong>{app.name}</strong>
-          <small>{app.tip}</small>
-        </div>
-        <div className="bar-actions">
-          <button type="button" className="ghost" onClick={onToggleFav}>{isFav ? "★" : "☆"}</button>
-          <button type="button" className="ghost" onClick={() => { setFailed(false); setLoading(true); setKey((k) => k + 1); }}>Reload</button>
-          <button type="button" className="ghost" onClick={() => void openUrl(app.url)}>Open</button>
-        </div>
-      </header>
-      {preferSheet ? (
-        <div className="workspace-panel">
-          <span className="spinner" />
-          <h2>{app.name} is open</h2>
-          <p>{native ? "Secure in-app browser sheet. Close it or tap ← to return." : "Opened in a new tab. Keep ZERO ONE pinned on your Home Screen."}</p>
-          {app.needsMedia && <p className="tip">CallChat may request camera and microphone.</p>}
-          <button type="button" className="primary" onClick={() => void openUrl(app.url)}>Open again</button>
-          {failed && <p className="error-text">Could not open — check connection.</p>}
-        </div>
-      ) : (
-        <>
-          {loading && !failed && (
-            <div className="workspace-loading" role="status">
-              <span className="spinner" /><strong>Opening {app.name}…</strong>
-            </div>
-          )}
-          {failed ? (
-            <div className="workspace-panel">
-              <h2>Could not embed this site</h2>
-              <p>Some pages block frames. Open outside — your login still works.</p>
-              <button type="button" className="primary" onClick={() => void openUrl(app.url)}>Open {app.name}</button>
-            </div>
-          ) : (
-            <iframe
-              key={`${app.id}-${key}`}
-              title={app.name}
-              className="workspace-frame"
-              src={app.url}
-              allow="camera; microphone; clipboard-read; clipboard-write; fullscreen"
-              referrerPolicy="no-referrer-when-downgrade"
-              onLoad={() => setLoading(false)}
-              onError={() => { setLoading(false); setFailed(true); }}
-            />
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-export default function App() {
+function AppShell() {
   const online = useOnline();
-  const [tab, setTab] = useState<TabId>("home");
-  const [showOnboard, setShowOnboard] = useState(false);
-  const [openMode, setOpenMode] = useState<OpenMode>("embed");
+  const state = useAppState();
   const [activeAppId, setActiveAppId] = useState<string | null>(null);
-  const [favorites, setFavorites] = useState<string[]>(["openzero", "zerothink", "zmail", "callchat"]);
-  const [recent, setRecent] = useState<string[]>([]);
-  const [notes, setNotes] = useState("");
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<"all" | AppItem["category"]>("all");
-  const [probes, setProbes] = useState<ProbeMap>({});
+  const [category, setCategory] = useState<"all" | AppCategory>("all");
+  const [probes, setProbes] = useState<Record<string, ProbeResult>>({});
   const [toast, setToast] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantQ, setAssistantQ] = useState<string | null>(null);
   const [checklistOpen, setChecklistOpen] = useState(false);
-  const [releaseInfo, setReleaseInfo] = useState<string>("");
+  const [bookmarksOpen, setBookmarksOpen] = useState(false);
+  const [releaseLine, setReleaseLine] = useState("");
+  const [customUrl, setCustomUrl] = useState("https://");
 
-  const platformLabel = useMemo(() => {
-    if (!Capacitor.isNativePlatform()) return "Web · install to Home Screen";
-    return Capacitor.getPlatform() === "ios" ? "iPhone / iPad" : "Android";
-  }, []);
-
-  const activeApp = activeAppId ? appById(activeAppId) : null;
-
-  const filteredApps = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return ALL_APPS.filter((a) => {
-      if (category !== "all" && a.category !== category) return false;
-      if (!q) return true;
-      return `${a.name} ${a.description} ${a.short} ${a.category}`.toLowerCase().includes(q);
-    });
-  }, [query, category]);
-
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(""), 2200);
-  };
+    window.setTimeout(() => setToast(""), 2400);
+  }, []);
 
   useEffect(() => {
     void (async () => {
       try {
-        if (Capacitor.isNativePlatform()) {
+        if (isNative()) {
           await StatusBar.setStyle({ style: Style.Dark });
           await StatusBar.setBackgroundColor({ color: "#05070b" });
           await SplashScreen.hide();
         }
-      } catch { /* optional */ }
-      const [ob, mode, fav, rec, note, lastTab] = await Promise.all([
-        Preferences.get({ key: K.onboard }),
-        Preferences.get({ key: K.openMode }),
-        Preferences.get({ key: K.favorites }),
-        Preferences.get({ key: K.recent }),
-        Preferences.get({ key: K.notes }),
-        Preferences.get({ key: K.lastTab }),
-      ]);
-      if (!ob.value) setShowOnboard(true);
-      if (mode.value === "sheet" || mode.value === "embed") setOpenMode(mode.value);
-      if (fav.value) {
-        try { setFavorites(JSON.parse(fav.value)); } catch { /* keep default */ }
-      }
-      if (rec.value) {
-        try { setRecent(JSON.parse(rec.value)); } catch { /* */ }
-      }
-      if (note.value) setNotes(note.value);
-      if (lastTab.value && ["home", "apps", "tools", "notes", "more"].includes(lastTab.value)) {
-        setTab(lastTab.value as TabId);
+      } catch {
+        /* optional plugins */
       }
       try {
-        const r = await fetch(STATUS_JSON, { cache: "no-store" });
-        if (r.ok) {
-          const j = await r.json();
-          setReleaseInfo(`Desktop ${j.desktop?.version || "?"} · Mobile ${j.mobile?.version || APP_VERSION}`);
+        const res = await fetch(LINKS.statusJson, { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          setReleaseLine(`Desktop ${json.desktop?.version || "—"} · Mobile ${json.mobile?.version || APP_VERSION}`);
         }
-      } catch { /* offline */ }
+      } catch {
+        setReleaseLine(`Mobile ${APP_VERSION}`);
+      }
     })();
   }, []);
 
-  useEffect(() => { void Preferences.set({ key: K.openMode, value: openMode }); }, [openMode]);
-  useEffect(() => { void Preferences.set({ key: K.favorites, value: JSON.stringify(favorites) }); }, [favorites]);
-  useEffect(() => { void Preferences.set({ key: K.recent, value: JSON.stringify(recent) }); }, [recent]);
-  useEffect(() => { void Preferences.set({ key: K.notes, value: notes }); }, [notes]);
-  useEffect(() => { void Preferences.set({ key: K.lastTab, value: tab }); }, [tab]);
-
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!isNative()) return;
     let handle: { remove: () => Promise<void> } | undefined;
     void CapApp.addListener("backButton", ({ canGoBack }) => {
-      if (activeAppId) { setActiveAppId(null); return; }
-      if (assistantOpen) { setAssistantOpen(false); return; }
-      if (checklistOpen) { setChecklistOpen(false); return; }
-      if (tab !== "home") { setTab("home"); return; }
+      if (activeAppId) {
+        setActiveAppId(null);
+        return;
+      }
+      if (assistantOpen) {
+        setAssistantOpen(false);
+        return;
+      }
+      if (checklistOpen) {
+        setChecklistOpen(false);
+        return;
+      }
+      if (bookmarksOpen) {
+        setBookmarksOpen(false);
+        return;
+      }
+      if (state.tab !== "home") {
+        state.setTab("home");
+        return;
+      }
       if (!canGoBack) void CapApp.exitApp();
-    }).then((l) => { handle = l; });
-    return () => { void handle?.remove(); };
-  }, [activeAppId, assistantOpen, checklistOpen, tab]);
+    }).then((listener) => {
+      handle = listener;
+    });
+    return () => {
+      void handle?.remove();
+    };
+  }, [activeAppId, assistantOpen, checklistOpen, bookmarksOpen, state]);
 
-  const openApp = useCallback(async (id: string) => {
-    await tap();
-    setActiveAppId(id);
-    setRecent((prev) => [id, ...prev.filter((x) => x !== id)].slice(0, 12));
-  }, []);
+  const filteredApps = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return ALL_APPS.filter((app) => {
+      if (category !== "all" && app.category !== category) return false;
+      if (!q) return true;
+      return `${app.name} ${app.description} ${app.short} ${app.category} ${app.badge || ""}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [query, category]);
 
-  const toggleFav = useCallback((id: string) => {
-    setFavorites((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-    showToast(favorites.includes(id) ? "Removed from favorites" : "Added to favorites");
-  }, [favorites]);
+  const openApp = useCallback(
+    async (id: string) => {
+      await lightTap();
+      setActiveAppId(id);
+      state.pushRecent(id);
+    },
+    [state],
+  );
 
   const runProbes = useCallback(async () => {
-    await tap();
-    const next: ProbeMap = {};
+    await lightTap();
+    const next: Record<string, ProbeResult> = {};
     for (const app of CORE_APPS) next[app.id] = { state: "checking" };
-    setProbes({ ...next });
+    setProbes(next);
     await Promise.all(
       CORE_APPS.map(async (app) => {
-        const res = await probeUrl(app.url);
-        setProbes((p) => ({
-          ...p,
-          [app.id]: { state: res.ok ? "online" : "offline", ms: res.ms },
+        const result = await probeUrl(app.url);
+        setProbes((prev) => ({
+          ...prev,
+          [app.id]: {
+            state: result.ok ? "online" : "offline",
+            ms: result.ms,
+            checkedAt: new Date().toISOString(),
+          },
         }));
       }),
     );
     showToast("Status check finished");
-  }, []);
+  }, [showToast]);
 
-  const runTool = useCallback(async (id: string) => {
-    await tap();
-    const tool = TOOLS.find((t) => t.id === id);
-    if (!tool) return;
-    switch (tool.action) {
-      case "status":
-        setTab("tools");
-        await runProbes();
-        break;
-      case "checklist":
-        setChecklistOpen(true);
-        break;
-      case "share":
-        try {
-          await shareInstall();
-          showToast("Share sheet opened / link copied");
-        } catch {
-          showToast("Share cancelled");
-        }
-        break;
-      case "copy":
-        if (tool.url) {
-          await copyText(tool.url);
-          showToast("Copied to clipboard");
-        }
-        break;
-      case "notes":
-        setTab("notes");
-        break;
-      case "desktop":
-      case "open":
-        if (tool.url) await openUrl(tool.url);
-        break;
-      default:
-        break;
-    }
-  }, [runProbes]);
+  const runTool = useCallback(
+    async (id: string) => {
+      await lightTap();
+      const tool = TOOLS.find((item) => item.id === id);
+      if (!tool) return;
+      switch (tool.action) {
+        case "status":
+          state.setTab("tools");
+          await runProbes();
+          break;
+        case "checklist":
+          setChecklistOpen(true);
+          break;
+        case "bookmarks":
+          setBookmarksOpen(true);
+          break;
+        case "share":
+          try {
+            const mode = await shareInstallLink();
+            showToast(mode === "shared" ? "Share sheet opened" : "Install link copied");
+          } catch {
+            showToast("Share cancelled");
+          }
+          break;
+        case "copy":
+          if (tool.url) {
+            await copyText(tool.url);
+            showToast("Copied to clipboard");
+          }
+          break;
+        case "notes":
+          state.setTab("notes");
+          break;
+        case "desktop":
+        case "open":
+          if (tool.url) await openExternal(tool.url);
+          break;
+        default:
+          break;
+      }
+    },
+    [runProbes, showToast, state],
+  );
+
+  const activeApp = activeAppId ? appById(activeAppId) : null;
+
+  if (!state.ready) {
+    return (
+      <div className="boot">
+        <span className="mark">Ø</span>
+        <strong>Loading ZERO ONE…</strong>
+      </div>
+    );
+  }
 
   if (activeApp) {
     return (
       <div className="shell">
         <Workspace
           app={activeApp}
-          openMode={openMode}
+          openMode={state.openMode}
+          isFavorite={state.favorites.includes(activeApp.id)}
           onBack={() => setActiveAppId(null)}
-          onToggleFav={() => toggleFav(activeApp.id)}
-          isFav={favorites.includes(activeApp.id)}
+          onToggleFavorite={() => {
+            state.toggleFavorite(activeApp.id);
+            showToast(state.favorites.includes(activeApp.id) ? "Removed from favorites" : "Added to favorites");
+          }}
+          onBookmark={() => {
+            state.addBookmark(activeApp.name, activeApp.url);
+            showToast("Bookmarked");
+          }}
         />
+        <Toast message={toast} />
       </div>
     );
   }
 
   return (
     <div className="shell">
-      {showOnboard && (
+      {state.showOnboard && (
         <Onboarding
           onDone={async () => {
-            await tap();
-            await Preferences.set({ key: K.onboard, value: "1" });
-            setShowOnboard(false);
+            await lightTap();
+            await state.completeOnboard();
           }}
         />
       )}
 
-      {!online && <div className="offline-banner" role="status">Offline — reconnect to open workspaces.</div>}
+      {!online && (
+        <div className="banner warn" role="status">
+          You’re offline. Notes still work; workspaces need a connection.
+        </div>
+      )}
 
       <header className="topbar">
         <div>
-          <p className="eyebrow">ZERO ONE · {platformLabel}</p>
-          <h1 className="top-title">Command center</h1>
-          {releaseInfo && <p className="release-line">{releaseInfo}</p>}
+          <p className="eyebrow">ZERO ONE · {platformLabel()}</p>
+          <h1>Command center</h1>
+          <p className="subline">{releaseLine || `v${APP_VERSION}`}</p>
         </div>
-        <button type="button" className="assist-btn" onClick={() => { void tap(); setAssistantOpen(true); }}>
+        <button
+          type="button"
+          className="btn assist"
+          onClick={() => {
+            void lightTap();
+            setAssistantOpen(true);
+          }}
+        >
           Assistant
         </button>
       </header>
 
-      <main className="main-scroll">
-        {tab === "home" && (
-          <section className="pane">
-            <div className="hero-card">
+      <main className="content">
+        {state.tab === "home" && (
+          <section className="pane" aria-label="Home">
+            <div className="hero">
               <span className="mark sm">Ø</span>
               <div>
-                <strong>Your stack, one shell</strong>
-                <p>AI · mail · calls · shop · docs · panel · tools. Pin favorites. Check status. Keep notes private on-device.</p>
+                <strong>Your TalkToAI stack, properly organized</strong>
+                <p>
+                  AI, mail, calls, learning, hosting tools, docs, and private notes — with favorites, status checks,
+                  and bookmarks people can actually use every day.
+                </p>
               </div>
             </div>
 
-            <div className="quick-row">
-              <button type="button" className="quick" onClick={() => void runProbes()}>Check status</button>
-              <button type="button" className="quick" onClick={() => void runTool("share")}>Share</button>
-              <button type="button" className="quick" onClick={() => void openUrl(INSTALL_HUB)}>Install hub</button>
-              <button type="button" className="quick" onClick={() => void openUrl(DESKTOP_DOWNLOAD)}>Desktop</button>
+            <div className="quick-actions" role="group" aria-label="Quick actions">
+              <button type="button" onClick={() => void runProbes()}>Check status</button>
+              <button type="button" onClick={() => void runTool("share")}>Share</button>
+              <button type="button" onClick={() => void openExternal(LINKS.installHub)}>Install hub</button>
+              <button type="button" onClick={() => void openExternal(LINKS.desktop)}>Desktop</button>
             </div>
 
             <h2 className="section-title">Favorites</h2>
             <div className="app-grid">
-              {favorites.map((id) => {
+              {state.favorites.map((id) => {
                 const app = appById(id);
                 if (!app) return null;
-                const probe = probes[app.id];
                 return (
-                  <button key={id} type="button" className="app-card" style={{ ["--accent" as string]: app.accent }} onClick={() => void openApp(id)} disabled={!online}>
-                    <span className="glyph">{app.short}</span>
-                    <strong>{app.name}</strong>
-                    <small>{app.description}</small>
-                    {probe && <em className={`probe ${probe.state}`}>{probe.state}{probe.ms != null ? ` · ${probe.ms}ms` : ""}</em>}
-                  </button>
+                  <AppCard
+                    key={id}
+                    app={app}
+                    favorite
+                    probe={probes[app.id]}
+                    onOpen={() => void openApp(id)}
+                    onToggleFavorite={() => state.toggleFavorite(id)}
+                    disabled={!online}
+                  />
                 );
               })}
             </div>
 
-            {recent.length > 0 && (
+            {state.recent.length > 0 && (
               <>
                 <h2 className="section-title">Recent</h2>
-                <div className="chip-row">
-                  {recent.map((id) => {
+                <div className="chips">
+                  {state.recent.map((id) => {
                     const app = appById(id);
                     if (!app) return null;
                     return (
-                      <button key={id} type="button" className="chip-btn" onClick={() => void openApp(id)}>{app.name}</button>
+                      <button key={id} type="button" className="chip" onClick={() => void openApp(id)}>
+                        {app.name}
+                      </button>
                     );
                   })}
                 </div>
@@ -467,147 +348,217 @@ export default function App() {
             <h2 className="section-title">Core workspaces</h2>
             <div className="app-grid">
               {CORE_APPS.map((app) => (
-                <button key={app.id} type="button" className="app-card" style={{ ["--accent" as string]: app.accent }} onClick={() => void openApp(app.id)} disabled={!online}>
-                  <div className="card-top">
-                    <span className="glyph">{app.short}</span>
-                    {app.badge && <span className="badge">{app.badge}</span>}
-                  </div>
-                  <strong>{app.name}</strong>
-                  <small>{app.description}</small>
-                </button>
+                <AppCard
+                  key={app.id}
+                  app={app}
+                  favorite={state.favorites.includes(app.id)}
+                  probe={probes[app.id]}
+                  onOpen={() => void openApp(app.id)}
+                  onToggleFavorite={() => state.toggleFavorite(app.id)}
+                  disabled={!online}
+                />
               ))}
             </div>
 
-            <button type="button" className="link-wide" onClick={() => setTab("apps")}>Browse all apps →</button>
+            <button type="button" className="btn ghost block" onClick={() => state.setTab("apps")}>
+              Browse all {ALL_APPS.length} apps →
+            </button>
           </section>
         )}
 
-        {tab === "apps" && (
-          <section className="pane">
-            <input
-              className="search"
-              placeholder="Search apps…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search apps"
-            />
-            <div className="chip-row wrap">
-              {(["all", "ai", "comms", "work", "learn", "secure", "tools"] as const).map((c) => (
+        {state.tab === "apps" && (
+          <section className="pane" aria-label="Apps">
+            <label className="search-wrap">
+              <IconSearch />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search apps, tools, docs…"
+                aria-label="Search apps"
+              />
+            </label>
+            <div className="chips wrap">
+              {(["all", "ai", "comms", "work", "learn", "secure", "tools"] as const).map((item) => (
                 <button
-                  key={c}
+                  key={item}
                   type="button"
-                  className={`chip-btn ${category === c ? "active" : ""}`}
-                  onClick={() => setCategory(c)}
+                  className={`chip ${category === item ? "active" : ""}`}
+                  onClick={() => setCategory(item)}
                 >
-                  {c === "all" ? "All" : categoryLabel(c)}
+                  {categoryLabel(item)}
                 </button>
               ))}
             </div>
             <div className="app-grid">
               {filteredApps.map((app) => (
-                <button key={app.id} type="button" className="app-card" style={{ ["--accent" as string]: app.accent }} onClick={() => void openApp(app.id)} disabled={!online && !app.url.startsWith("https://talktoai.org")}>
-                  <div className="card-top">
-                    <span className="glyph">{app.short}</span>
-                    <button
-                      type="button"
-                      className="fav-mini"
-                      aria-label="Toggle favorite"
-                      onClick={(e) => { e.stopPropagation(); toggleFav(app.id); }}
-                    >
-                      {favorites.includes(app.id) ? "★" : "☆"}
-                    </button>
-                  </div>
-                  <strong>{app.name}</strong>
-                  <small>{app.description}</small>
-                  <em className="cat">{categoryLabel(app.category)}</em>
-                </button>
+                <AppCard
+                  key={app.id}
+                  app={app}
+                  favorite={state.favorites.includes(app.id)}
+                  onOpen={() => void openApp(app.id)}
+                  onToggleFavorite={() => state.toggleFavorite(app.id)}
+                  disabled={!online && !app.url.includes("talktoai.org")}
+                />
               ))}
             </div>
             {filteredApps.length === 0 && <p className="empty">No apps match that search.</p>}
+
+            <div className="panel">
+              <h3>Open any HTTPS link</h3>
+              <div className="url-row">
+                <input value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} aria-label="Custom URL" />
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => {
+                    try {
+                      const url = new URL(customUrl);
+                      if (url.protocol !== "https:") throw new Error("HTTPS only");
+                      state.addBookmark(url.hostname, url.toString());
+                      void openExternal(url.toString());
+                      showToast("Opened & bookmarked");
+                    } catch {
+                      showToast("Enter a valid https:// URL");
+                    }
+                  }}
+                >
+                  Go
+                </button>
+              </div>
+            </div>
           </section>
         )}
 
-        {tab === "tools" && (
-          <section className="pane">
-            <h2 className="section-title">Tools that add real value</h2>
+        {state.tab === "tools" && (
+          <section className="pane" aria-label="Tools">
+            <h2 className="section-title">Operator tools</h2>
             <div className="tool-list">
               {TOOLS.map((tool) => (
-                <button key={tool.id} type="button" className="tool-card" style={{ borderColor: `${tool.accent}44` }} onClick={() => void runTool(tool.id)}>
+                <button
+                  key={tool.id}
+                  type="button"
+                  className="tool-card"
+                  style={{ borderColor: `${tool.accent}40` }}
+                  onClick={() => void runTool(tool.id)}
+                >
                   <strong style={{ color: tool.accent }}>{tool.name}</strong>
                   <span>{tool.description}</span>
                 </button>
               ))}
             </div>
 
-            <h2 className="section-title">Core service probes</h2>
+            <h2 className="section-title">Core probes</h2>
             <div className="probe-list">
               {CORE_APPS.map((app) => {
-                const p = probes[app.id];
+                const probe = probes[app.id];
                 return (
                   <div key={app.id} className="probe-row">
                     <span>{app.name}</span>
-                    <em className={`probe ${p?.state || "idle"}`}>{p?.state || "not checked"}{p?.ms != null ? ` · ${p.ms}ms` : ""}</em>
+                    <em className={`probe ${probe?.state || "idle"}`}>
+                      {probe?.state || "not checked"}
+                      {probe?.ms != null ? ` · ${probe.ms}ms` : ""}
+                    </em>
                   </div>
                 );
               })}
             </div>
-            <button type="button" className="primary wide" onClick={() => void runProbes()}>Run status check</button>
+            <button type="button" className="btn primary block" onClick={() => void runProbes()}>
+              Run status check
+            </button>
           </section>
         )}
 
-        {tab === "notes" && (
-          <section className="pane">
+        {state.tab === "notes" && (
+          <section className="pane" aria-label="Notes">
             <h2 className="section-title">Private notes</h2>
-            <p className="fine">Stored only on this device via secure Preferences. Not synced to TalkToAI servers.</p>
+            <p className="muted">
+              Stored only on this device via OS-backed Preferences. Not uploaded to TalkToAI servers.
+            </p>
             <textarea
               className="notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Meeting notes, account reminders, ideas…"
-              rows={14}
+              value={state.notes}
+              onChange={(event) => state.setNotes(event.target.value)}
+              rows={16}
+              placeholder="Ideas, account reminders, meeting notes…"
+              aria-label="Private notes"
             />
-            <div className="row-btns">
-              <button type="button" className="ghost" onClick={async () => { await copyText(notes); showToast("Notes copied"); }}>Copy</button>
-              <button type="button" className="ghost" onClick={() => { setNotes(""); showToast("Notes cleared"); }}>Clear</button>
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={async () => {
+                  await copyText(state.notes);
+                  showToast("Notes copied");
+                }}
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  state.setNotes("");
+                  showToast("Notes cleared");
+                }}
+              >
+                Clear
+              </button>
+              <button type="button" className="btn ghost" onClick={() => setBookmarksOpen(true)}>
+                Bookmarks ({state.bookmarks.length})
+              </button>
             </div>
           </section>
         )}
 
-        {tab === "more" && (
-          <section className="pane">
+        {state.tab === "more" && (
+          <section className="pane" aria-label="More">
             <h2 className="section-title">Settings</h2>
-            <div className="settings-card">
-              <label className="setting-row">
+            <div className="panel">
+              <label className="setting">
                 <span>Open workspaces in</span>
-                <select value={openMode} onChange={(e) => setOpenMode(e.target.value as OpenMode)}>
+                <select
+                  value={state.openMode}
+                  onChange={(event) => state.setOpenMode(event.target.value as "embed" | "sheet")}
+                >
                   <option value="embed">In-app embed (web)</option>
                   <option value="sheet">System browser sheet</option>
                 </select>
               </label>
-              <p className="fine">Android/iOS native always prefers the secure browser sheet so logins work.</p>
+              <p className="muted">Native Android/iOS always prefers the secure browser sheet for reliable logins.</p>
             </div>
 
-            <div className="settings-card">
-              <p><strong>Version</strong> {APP_VERSION} (build {APP_BUILD})</p>
-              <p className="fine">{platformLabel} · Capacitor {Capacitor.isNativePlatform() ? "native" : "PWA"}</p>
-              <button type="button" className="link-wide" onClick={() => void openUrl(SOURCE_URL)}>Mobile source on GitHub</button>
-              <button type="button" className="link-wide" onClick={() => void openUrl(DESKTOP_SOURCE)}>Desktop source on GitHub</button>
-              <button type="button" className="link-wide" onClick={() => void openUrl("https://talktoai.org/ZeroOne/privacy-mobile")}>Privacy</button>
-              <button type="button" className="link-wide" onClick={() => void openUrl(INSTALL_HUB)}>Install hub + QR</button>
+            <div className="panel">
+              <p>
+                <strong>Version</strong> {APP_VERSION} · build {APP_BUILD}
+              </p>
+              <p className="muted">
+                {platformLabel()} · {isNative() ? "Native shell" : "Progressive web app"}
+              </p>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.sourceMobile)}>
+                Mobile source
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.sourceDesktop)}>
+                Desktop source
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.mobilePrivacy)}>
+                Privacy
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.installHub)}>
+                Install hub + QR
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.playKit)}>
+                Play Console kit
+              </button>
             </div>
 
-            <div className="settings-card danger-zone">
+            <div className="panel danger">
               <strong>Reset local data</strong>
-              <p className="fine">Clears favorites, recents, notes, onboarding flag on this device only.</p>
+              <p className="muted">Clears favorites, recents, notes, bookmarks, and onboarding on this device only.</p>
               <button
                 type="button"
-                className="ghost"
+                className="btn ghost"
                 onClick={async () => {
-                  await Preferences.clear();
-                  setFavorites(["openzero", "zerothink", "zmail", "callchat"]);
-                  setRecent([]);
-                  setNotes("");
-                  setShowOnboard(true);
+                  await state.resetLocal();
                   showToast("Local data reset");
                 }}
               >
@@ -618,29 +569,41 @@ export default function App() {
         )}
       </main>
 
-      <nav className="tabbar five" aria-label="Main">
-        {([
-          ["home", "Home"],
-          ["apps", "Apps"],
-          ["tools", "Tools"],
-          ["notes", "Notes"],
-          ["more", "More"],
-        ] as const).map(([id, label]) => (
-          <button key={id} type="button" className={tab === id ? "active" : ""} onClick={() => { void tap(); setTab(id); }}>
-            <span>{label === "Home" ? "Ø" : label.slice(0, 1)}</span>
+      <nav className="tabbar" aria-label="Main navigation">
+        {(
+          [
+            ["home", "Home", <IconSpark key="h" />],
+            ["apps", "Apps", <IconGrid key="a" />],
+            ["tools", "Tools", <IconWrench key="t" />],
+            ["notes", "Notes", <IconNote key="n" />],
+            ["more", "More", <IconMore key="m" />],
+          ] as const
+        ).map(([id, label, icon]) => (
+          <button
+            key={id}
+            type="button"
+            className={state.tab === id ? "active" : ""}
+            onClick={() => {
+              void lightTap();
+              state.setTab(id as TabId);
+            }}
+          >
+            {icon}
             <small>{label}</small>
           </button>
         ))}
       </nav>
 
       {assistantOpen && (
-        <div className="sheet-backdrop" onClick={() => setAssistantOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Assistant">
+        <div className="modal-backdrop" onClick={() => setAssistantOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="Assistant" onClick={(e) => e.stopPropagation()}>
             <header className="sheet-head">
               <strong>ZERO ONE Assistant</strong>
-              <button type="button" className="ghost" onClick={() => setAssistantOpen(false)}>Close</button>
+              <button type="button" className="btn ghost" onClick={() => setAssistantOpen(false)}>
+                Close
+              </button>
             </header>
-            <p className="fine">Straight answers. For deep AI chat, open OpenZero or ZeroThink.</p>
+            <p className="muted">Straight answers. For deep AI chat, open OpenZero or ZeroThink.</p>
             <div className="faq-list">
               {ASSISTANT_FAQ.map((item) => (
                 <button
@@ -654,36 +617,90 @@ export default function App() {
                     <>
                       <span>{item.a}</span>
                       {item.link && (
-                        <em className="linkish" onClick={(e) => { e.stopPropagation(); void openUrl(item.link!); }}>Open related page →</em>
+                        <em
+                          className="linkish"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            void openExternal(item.link!);
+                          }}
+                        >
+                          Open related page →
+                        </em>
                       )}
                     </>
                   )}
                 </button>
               ))}
             </div>
-            <div className="row-btns">
-              <button type="button" className="primary" onClick={() => void openApp("openzero")}>Open OpenZero</button>
-              <button type="button" className="ghost" onClick={() => void openApp("zerothink")}>Open ZeroThink</button>
+            <div className="btn-row">
+              <button type="button" className="btn primary" onClick={() => void openApp("openzero")}>
+                Open OpenZero
+              </button>
+              <button type="button" className="btn ghost" onClick={() => void openApp("zerothink")}>
+                Open ZeroThink
+              </button>
             </div>
           </div>
         </div>
       )}
 
       {checklistOpen && (
-        <div className="sheet-backdrop" onClick={() => setChecklistOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog">
+        <div className="modal-backdrop" onClick={() => setChecklistOpen(false)}>
+          <div className="sheet" role="dialog" onClick={(e) => e.stopPropagation()}>
             <header className="sheet-head">
               <strong>Security checklist</strong>
-              <button type="button" className="ghost" onClick={() => setChecklistOpen(false)}>Close</button>
+              <button type="button" className="btn ghost" onClick={() => setChecklistOpen(false)}>
+                Close
+              </button>
             </header>
-            <ul className="check-list">
-              {SECURITY_CHECKLIST.map((line) => <li key={line}>{line}</li>)}
+            <ul className="checklist">
+              {SECURITY_CHECKLIST.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
             </ul>
           </div>
         </div>
       )}
 
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {bookmarksOpen && (
+        <div className="modal-backdrop" onClick={() => setBookmarksOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="Bookmarks" onClick={(e) => e.stopPropagation()}>
+            <header className="sheet-head">
+              <strong>Bookmarks</strong>
+              <button type="button" className="btn ghost" onClick={() => setBookmarksOpen(false)}>
+                Close
+              </button>
+            </header>
+            {state.bookmarks.length === 0 ? (
+              <p className="empty">No bookmarks yet. Open an app and tap Save, or add an HTTPS URL in Apps.</p>
+            ) : (
+              <div className="bookmark-list">
+                {state.bookmarks.map((item) => (
+                  <div key={item.id} className="bookmark-row">
+                    <button type="button" className="bookmark-main" onClick={() => void openExternal(item.url)}>
+                      <strong>{item.title}</strong>
+                      <small>{item.url}</small>
+                    </button>
+                    <button type="button" className="btn ghost" onClick={() => state.removeBookmark(item.id)}>
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <Toast message={toast} />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppShell />
+    </ErrorBoundary>
   );
 }
