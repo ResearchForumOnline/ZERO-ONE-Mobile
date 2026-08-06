@@ -8,7 +8,7 @@ export function isNative() {
 }
 
 export function platformLabel() {
-  if (!isNative()) return "Web · install to Home Screen";
+  if (!isNative()) return "Web · add to Home Screen for best use";
   return Capacitor.getPlatform() === "ios" ? "iPhone / iPad" : "Android";
 }
 
@@ -30,22 +30,49 @@ export async function openExternal(url: string) {
 
 export async function shareInstallLink() {
   const data = {
-    title: "ZERO ONE",
-    text: "Private command center for AI, mail, calls, and tools.",
+    title: "Install ZERO ONE",
+    text: "ZERO ONE — one place for TalkToAI AI, mail, and calls. Phone + desktop install:",
     url: LINKS.installHub,
   };
-  if (typeof navigator !== "undefined" && navigator.share) {
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
     await navigator.share(data);
-    return "shared";
+    return "shared" as const;
   }
-  await navigator.clipboard.writeText(LINKS.installHub);
-  return "copied";
+  await copyText(LINKS.installHub);
+  return "copied" as const;
+}
+
+export async function shareText(title: string, text: string) {
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    await navigator.share({ title, text });
+    return "shared" as const;
+  }
+  await copyText(text);
+  return "copied" as const;
 }
 
 export async function copyText(text: string) {
-  await navigator.clipboard.writeText(text);
+  if (!text) return;
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  // Fallback for older webviews
+  const el = document.createElement("textarea");
+  el.value = text;
+  el.setAttribute("readonly", "");
+  el.style.position = "fixed";
+  el.style.left = "-9999px";
+  document.body.appendChild(el);
+  el.select();
+  document.execCommand("copy");
+  document.body.removeChild(el);
 }
 
+/**
+ * Network-layer reachability only (no-cors).
+ * Success means the browser could contact the host — not that login works.
+ */
 export async function probeUrl(url: string, timeoutMs = 6500): Promise<{ ok: boolean; ms: number }> {
   const start = performance.now();
   const ctrl = new AbortController();
@@ -62,5 +89,21 @@ export async function probeUrl(url: string, timeoutMs = 6500): Promise<{ ok: boo
     return { ok: false, ms: Math.round(performance.now() - start) };
   } finally {
     window.clearTimeout(timer);
+  }
+}
+
+export function wordCount(text: string): number {
+  const t = text.trim();
+  if (!t) return 0;
+  return t.split(/\s+/).length;
+}
+
+export function formatWhen(iso?: string): string {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
   }
 }

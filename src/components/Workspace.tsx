@@ -35,7 +35,9 @@ export function Workspace({
         if (alive) setFailed(true);
       }
     })();
-    if (!native) return () => { alive = false; };
+    if (!native) return () => {
+      alive = false;
+    };
     const sub = Browser.addListener("browserFinished", () => onBack());
     return () => {
       alive = false;
@@ -55,7 +57,13 @@ export function Workspace({
           <small>{app.tip}</small>
         </div>
         <div className="bar-actions">
-          <button type="button" className="btn ghost icon" onClick={onToggleFavorite} aria-label="Toggle favorite">
+          <button
+            type="button"
+            className="btn ghost icon"
+            onClick={onToggleFavorite}
+            aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            aria-pressed={isFavorite}
+          >
             <IconStar filled={isFavorite} />
           </button>
           <button
@@ -69,7 +77,7 @@ export function Workspace({
           >
             Reload
           </button>
-          <button type="button" className="btn ghost" onClick={onBookmark}>
+          <button type="button" className="btn ghost" onClick={onBookmark} title="Save to bookmarks">
             Save
           </button>
           <button type="button" className="btn ghost" onClick={() => void openExternal(app.url)}>
@@ -81,16 +89,23 @@ export function Workspace({
       {preferSheet ? (
         <div className="workspace-panel">
           <span className="spinner" aria-hidden="true" />
-          <h2>{app.name} is open</h2>
+          <h2>{app.name} opened outside this screen</h2>
           <p>
             {native
-              ? "Secure in-app browser sheet is active. Close it or tap back to return to ZERO ONE."
-              : "Opened in a system browser tab. Keep ZERO ONE on your Home Screen for one-tap return."}
+              ? "It is running in a secure browser sheet. Close that sheet — or tap Back — to return to ZERO ONE."
+              : "It opened in a new browser tab. Keep ZERO ONE on your Home Screen so you can jump back in one tap."}
           </p>
-          {app.needsMedia && <p className="tip">CallChat may request camera and microphone permission.</p>}
-          <button type="button" className="btn primary" onClick={() => void openExternal(app.url)}>
-            Open {app.name} again
-          </button>
+          {app.needsMedia && (
+            <p className="tip">CallChat may ask for camera and microphone when you join a call.</p>
+          )}
+          <div className="btn-row center">
+            <button type="button" className="btn primary" onClick={() => void openExternal(app.url)}>
+              Open {app.name} again
+            </button>
+            <button type="button" className="btn ghost" onClick={onBack}>
+              Back to command center
+            </button>
+          </div>
           {failed && <p className="error-text">Could not open — check your connection and try again.</p>}
         </div>
       ) : (
@@ -103,8 +118,8 @@ export function Workspace({
           )}
           {failed ? (
             <div className="workspace-panel">
-              <h2>Could not embed this site</h2>
-              <p>Some pages block frames. Open outside — your account login still works normally.</p>
+              <h2>This site cannot run inside the frame</h2>
+              <p>Many secure sites block embedding. Opening outside still uses your normal login.</p>
               <button type="button" className="btn primary" onClick={() => void openExternal(app.url)}>
                 Open {app.name}
               </button>

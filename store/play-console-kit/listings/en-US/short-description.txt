@@ -1,1 +1,1 @@
-Private shell for OpenZero, ZeroThink, ZMail & CallChat — one calm app.
+Private command center for AI, mail, and calls — OpenZero, ZeroThink, ZMail, CallChat.

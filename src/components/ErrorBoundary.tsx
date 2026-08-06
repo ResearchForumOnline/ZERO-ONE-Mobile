@@ -6,12 +6,12 @@ type State = { error: Error | null };
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
 
-  static getDerivedStateFromError(error: Error) {
+  static getDerivedStateFromError(error: Error): State {
     return { error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("ZERO ONE render error", error, info);
+    console.error("ZERO ONE error boundary", error, info.componentStack);
   }
 
   render() {
@@ -19,11 +19,14 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="fatal">
           <div className="fatal-card">
-            <p className="eyebrow">SOMETHING BROKE</p>
-            <h1>ZERO ONE hit a render error</h1>
-            <p className="muted">{this.state.error.message}</p>
-            <button type="button" className="btn primary" onClick={() => window.location.reload()}>
-              Reload app
+            <img className="brand-logo lg" src="./logo.png" alt="" width={64} height={64} />
+            <h1>Something went wrong</h1>
+            <p className="muted">
+              The shell hit an unexpected error. Your notes and favorites are still on this device. Reload to continue.
+            </p>
+            <p className="error-text">{this.state.error.message}</p>
+            <button type="button" className="btn primary block" onClick={() => window.location.reload()}>
+              Reload ZERO ONE
             </button>
           </div>
         </div>

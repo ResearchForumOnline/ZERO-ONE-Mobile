@@ -13,15 +13,30 @@ import {
   APP_BUILD,
   APP_VERSION,
   ASSISTANT_FAQ,
+  CHANGELOG,
   CORE_APPS,
+  GETTING_STARTED,
   LINKS,
   SECURITY_CHECKLIST,
   TOOLS,
   appById,
   categoryLabel,
+  matchesAppQuery,
+  probeLabel,
 } from "./lib/catalog";
-import { copyText, isNative, lightTap, openExternal, platformLabel, probeUrl, shareInstallLink } from "./lib/platform";
-import type { AppCategory, ProbeResult, TabId } from "./lib/types";
+import {
+  copyText,
+  formatWhen,
+  isNative,
+  lightTap,
+  openExternal,
+  platformLabel,
+  probeUrl,
+  shareInstallLink,
+  shareText,
+  wordCount,
+} from "./lib/platform";
+import type { AppCategory, ProbeResult, ReleaseInfo, TabId } from "./lib/types";
 
 function useOnline() {
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
@@ -44,15 +59,51 @@ function Onboarding({ onDone }: { onDone: () => void }) {
       <div className="modal-card onboard">
         <img className="brand-logo lg" src="./logo.png" alt="ZERO ONE" width={72} height={72} />
         <p className="eyebrow">ZERO ONE · {APP_VERSION}</p>
-        <h1 id="ob-title">A proper command center for the TalkToAI stack.</h1>
+        <h1 id="ob-title">One home for your TalkToAI apps</h1>
+        <p className="muted center-text">
+          Open AI, mail, and calls without hunting bookmarks. Favorites, notes, and service checks stay on this device.
+        </p>
         <div className="feature-grid">
-          <div><strong>14+ apps</strong><span>AI, mail, calls, shop, docs, panel, research</span></div>
-          <div><strong>Tools</strong><span>Status probes, security checklist, share</span></div>
-          <div><strong>Notes &amp; bookmarks</strong><span>Private, on this device only</span></div>
-          <div><strong>Assistant</strong><span>Clear answers + deep links</span></div>
+          <div>
+            <strong>Core apps</strong>
+            <span>OpenZero, ZeroThink, ZMail, CallChat</span>
+          </div>
+          <div>
+            <strong>Tools</strong>
+            <span>Service checks, security basics, share</span>
+          </div>
+          <div>
+            <strong>Private notes</strong>
+            <span>Stored only on this phone or browser</span>
+          </div>
+          <div>
+            <strong>Help</strong>
+            <span>Short answers — deep AI is in OpenZero</span>
+          </div>
         </div>
         <button type="button" className="btn primary block" onClick={onDone}>
-          Enter command center
+          Continue
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function WhatsNew({ onDone }: { onDone: () => void }) {
+  const entry = CHANGELOG[0];
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wn-title">
+      <div className="modal-card">
+        <p className="eyebrow">WHAT’S NEW · {entry.version}</p>
+        <h1 id="wn-title">ZERO ONE {entry.version}</h1>
+        <p className="muted">{entry.date}</p>
+        <ul className="checklist">
+          {entry.highlights.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        <button type="button" className="btn primary block" onClick={onDone}>
+          Got it
         </button>
       </div>
     </div>
@@ -66,18 +117,28 @@ function AppShell() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | AppCategory>("all");
   const [probes, setProbes] = useState<Record<string, ProbeResult>>({});
+  const [probeRanAt, setProbeRanAt] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantQ, setAssistantQ] = useState<string | null>(null);
+  const [assistantFilter, setAssistantFilter] = useState("");
   const [checklistOpen, setChecklistOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
-  const [releaseLine, setReleaseLine] = useState("");
+  const [gettingStartedOpen, setGettingStartedOpen] = useState(false);
+  const [whatsNewForced, setWhatsNewForced] = useState(false);
+  const [release, setRelease] = useState<ReleaseInfo | null>(null);
   const [customUrl, setCustomUrl] = useState("https://");
+  const [notesSavedFlash, setNotesSavedFlash] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(""), 2400);
+    window.setTimeout(() => setToast(""), 2600);
   }, []);
+
+  const releaseLine = release
+    ? `Desktop ${release.desktopVersion} · Mobile ${release.mobileVersion}`
+    : `Mobile ${APP_VERSION}`;
 
   useEffect(() => {
     void (async () => {
@@ -94,13 +155,41 @@ function AppShell() {
         const res = await fetch(LINKS.statusJson, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          setReleaseLine(`Desktop ${json.desktop?.version || "—"} · Mobile ${json.mobile?.version || APP_VERSION}`);
+          setRelease({
+            desktopVersion: json.desktop?.version || "—",
+            mobileVersion: json.mobile?.version || APP_VERSION,
+            apkUrl: json.mobile?.apk || LINKS.latestApk,
+            aabUrl: json.mobile?.aab || "",
+            sha256Apk: json.mobile?.sha256_apk,
+            updated: json.updated,
+          });
         }
       } catch {
-        setReleaseLine(`Mobile ${APP_VERSION}`);
+        setRelease({
+          desktopVersion: "—",
+          mobileVersion: APP_VERSION,
+          apkUrl: LINKS.latestApk,
+          aabUrl: "",
+        });
       }
     })();
   }, []);
+
+  // Escape closes sheets
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAssistantOpen(false);
+      setChecklistOpen(false);
+      setBookmarksOpen(false);
+      setGettingStartedOpen(false);
+      setWhatsNewForced(false);
+      setConfirmReset(false);
+      if (activeAppId) setActiveAppId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeAppId]);
 
   useEffect(() => {
     if (!isNative()) return;
@@ -108,6 +197,10 @@ function AppShell() {
     void CapApp.addListener("backButton", ({ canGoBack }) => {
       if (activeAppId) {
         setActiveAppId(null);
+        return;
+      }
+      if (confirmReset) {
+        setConfirmReset(false);
         return;
       }
       if (assistantOpen) {
@@ -122,6 +215,15 @@ function AppShell() {
         setBookmarksOpen(false);
         return;
       }
+      if (gettingStartedOpen) {
+        setGettingStartedOpen(false);
+        return;
+      }
+      if (whatsNewForced || state.showWhatsNew) {
+        void state.dismissWhatsNew();
+        setWhatsNewForced(false);
+        return;
+      }
       if (state.tab !== "home") {
         state.setTab("home");
         return;
@@ -133,18 +235,40 @@ function AppShell() {
     return () => {
       void handle?.remove();
     };
-  }, [activeAppId, assistantOpen, checklistOpen, bookmarksOpen, state]);
+  }, [
+    activeAppId,
+    assistantOpen,
+    checklistOpen,
+    bookmarksOpen,
+    gettingStartedOpen,
+    whatsNewForced,
+    confirmReset,
+    state,
+  ]);
+
+  // Notes save flash
+  useEffect(() => {
+    if (!state.ready) return;
+    setNotesSavedFlash(true);
+    const t = window.setTimeout(() => setNotesSavedFlash(false), 900);
+    return () => window.clearTimeout(t);
+  }, [state.notes, state.ready]);
 
   const filteredApps = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ALL_APPS.filter((app) => {
       if (category !== "all" && app.category !== category) return false;
-      if (!q) return true;
-      return `${app.name} ${app.description} ${app.short} ${app.category} ${app.badge || ""}`
-        .toLowerCase()
-        .includes(q);
+      return matchesAppQuery(app, q);
     });
   }, [query, category]);
+
+  const filteredFaq = useMemo(() => {
+    const q = assistantFilter.trim().toLowerCase();
+    if (!q) return ASSISTANT_FAQ;
+    return ASSISTANT_FAQ.filter((item) =>
+      `${item.q} ${item.a} ${(item.tags || []).join(" ")}`.toLowerCase().includes(q),
+    );
+  }, [assistantFilter]);
 
   const openApp = useCallback(
     async (id: string) => {
@@ -166,15 +290,27 @@ function AppShell() {
         setProbes((prev) => ({
           ...prev,
           [app.id]: {
-            state: result.ok ? "online" : "offline",
+            state: result.ok ? "reachable" : "unreachable",
             ms: result.ms,
             checkedAt: new Date().toISOString(),
           },
         }));
       }),
     );
-    showToast("Status check finished");
+    setProbeRanAt(new Date().toISOString());
+    showToast("Service check finished");
   }, [showToast]);
+
+  // Auto-run probes once when online and home is ready
+  useEffect(() => {
+    if (!state.ready || !online || probeRanAt) return;
+    if (state.tab !== "home") return;
+    const t = window.setTimeout(() => {
+      void runProbes();
+    }, 600);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ready, online, state.tab]);
 
   const runTool = useCallback(
     async (id: string) => {
@@ -191,6 +327,12 @@ function AppShell() {
           break;
         case "bookmarks":
           setBookmarksOpen(true);
+          break;
+        case "gettingstarted":
+          setGettingStartedOpen(true);
+          break;
+        case "whatsnew":
+          setWhatsNewForced(true);
           break;
         case "share":
           try {
@@ -220,13 +362,28 @@ function AppShell() {
     [runProbes, showToast, state],
   );
 
+  const statusSummary = useMemo(() => {
+    const values = CORE_APPS.map((a) => probes[a.id]?.state);
+    if (values.some((v) => v === "checking")) return { label: "Checking services…", tone: "checking" as const };
+    if (values.every((v) => !v || v === "idle")) return { label: "Services not checked yet", tone: "idle" as const };
+    const bad = values.filter((v) => v === "unreachable").length;
+    const good = values.filter((v) => v === "reachable").length;
+    if (bad === 0 && good > 0)
+      return { label: `All ${good} core services reachable`, tone: "ok" as const };
+    if (good === 0 && bad > 0)
+      return { label: "Core services unreachable — check network", tone: "bad" as const };
+    return { label: `${good} reachable · ${bad} unreachable`, tone: "mixed" as const };
+  }, [probes]);
+
   const activeApp = activeAppId ? appById(activeAppId) : null;
+  const showWhatsNewModal = (state.showWhatsNew || whatsNewForced) && !state.showOnboard;
 
   if (!state.ready) {
     return (
       <div className="boot">
         <img className="brand-logo lg" src="./logo.png" alt="ZERO ONE" width={72} height={72} />
-        <strong>Loading ZERO ONE…</strong>
+        <strong>Starting ZERO ONE…</strong>
+        <p className="muted">Loading your favorites and notes</p>
       </div>
     );
   }
@@ -240,12 +397,13 @@ function AppShell() {
           isFavorite={state.favorites.includes(activeApp.id)}
           onBack={() => setActiveAppId(null)}
           onToggleFavorite={() => {
+            const was = state.favorites.includes(activeApp.id);
             state.toggleFavorite(activeApp.id);
-            showToast(state.favorites.includes(activeApp.id) ? "Removed from favorites" : "Added to favorites");
+            showToast(was ? "Removed from favorites" : "Added to favorites");
           }}
           onBookmark={() => {
             state.addBookmark(activeApp.name, activeApp.url);
-            showToast("Bookmarked");
+            showToast("Saved to bookmarks");
           }}
         />
         <Toast message={toast} />
@@ -264,9 +422,19 @@ function AppShell() {
         />
       )}
 
+      {showWhatsNewModal && (
+        <WhatsNew
+          onDone={async () => {
+            await lightTap();
+            await state.dismissWhatsNew();
+            setWhatsNewForced(false);
+          }}
+        />
+      )}
+
       {!online && (
         <div className="banner warn" role="status">
-          You’re offline. Notes still work; workspaces need a connection.
+          You are offline. Notes still work. Apps need a connection.
         </div>
       )}
 
@@ -276,7 +444,7 @@ function AppShell() {
           <div>
             <p className="eyebrow">ZERO ONE · {platformLabel()}</p>
             <h1>Command center</h1>
-            <p className="subline">{releaseLine || `v${APP_VERSION}`}</p>
+            <p className="subline">{releaseLine}</p>
           </div>
         </div>
         <button
@@ -287,7 +455,7 @@ function AppShell() {
             setAssistantOpen(true);
           }}
         >
-          Assistant
+          Help
         </button>
       </header>
 
@@ -297,43 +465,79 @@ function AppShell() {
             <div className="hero">
               <img className="brand-logo" src="./logo.png" alt="" width={48} height={48} />
               <div>
-                <strong>Your TalkToAI stack, properly organized</strong>
+                <strong>AI, mail, and calls — ready to open</strong>
                 <p>
-                  AI, mail, calls, learning, hosting tools, docs, and private notes — with favorites, status checks,
-                  and bookmarks people can actually use every day.
+                  Star what you use, check services when something feels slow, and keep private notes on this device.
                 </p>
               </div>
             </div>
 
+            <div className={`status-strip tone-${statusSummary.tone}`} role="status">
+              <div>
+                <strong>{statusSummary.label}</strong>
+                {probeRanAt && <span className="muted"> · {formatWhen(probeRanAt)}</span>}
+              </div>
+              <button type="button" className="btn ghost compact" onClick={() => void runProbes()}>
+                Check now
+              </button>
+            </div>
+
             <div className="quick-actions" role="group" aria-label="Quick actions">
-              <button type="button" onClick={() => void runProbes()}>Check status</button>
-              <button type="button" onClick={() => void runTool("share")}>Share</button>
-              <button type="button" onClick={() => void openExternal(LINKS.installHub)}>Install hub</button>
-              <button type="button" onClick={() => void openExternal(LINKS.desktop)}>Desktop</button>
+              <button type="button" onClick={() => void runProbes()}>
+                Check services
+              </button>
+              <button type="button" onClick={() => void runTool("share")}>
+                Share
+              </button>
+              <button type="button" onClick={() => setGettingStartedOpen(true)}>
+                Start here
+              </button>
+              <button type="button" onClick={() => void openExternal(LINKS.installHub)}>
+                Install hub
+              </button>
             </div>
 
             <h2 className="section-title">Favorites</h2>
-            <div className="app-grid">
-              {state.favorites.map((id) => {
-                const app = appById(id);
-                if (!app) return null;
-                return (
-                  <AppCard
-                    key={id}
-                    app={app}
-                    favorite
-                    probe={probes[app.id]}
-                    onOpen={() => void openApp(id)}
-                    onToggleFavorite={() => state.toggleFavorite(id)}
-                    disabled={!online}
-                  />
-                );
-              })}
-            </div>
+            {state.favorites.length === 0 ? (
+              <p className="empty">No favorites yet. Open Apps and tap the star on anything you use often.</p>
+            ) : (
+              <div className="app-grid">
+                {state.favorites.map((id) => {
+                  const app = appById(id);
+                  if (!app) return null;
+                  return (
+                    <AppCard
+                      key={id}
+                      app={app}
+                      favorite
+                      probe={probes[app.id]}
+                      onOpen={() => void openApp(id)}
+                      onToggleFavorite={() => {
+                        state.toggleFavorite(id);
+                        showToast("Removed from favorites");
+                      }}
+                      disabled={!online}
+                    />
+                  );
+                })}
+              </div>
+            )}
 
             {state.recent.length > 0 && (
               <>
-                <h2 className="section-title">Recent</h2>
+                <div className="section-row">
+                  <h2 className="section-title">Recent</h2>
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => {
+                      state.clearRecent();
+                      showToast("Recent list cleared");
+                    }}
+                  >
+                    Clear
+                  </button>
+                </div>
                 <div className="chips">
                   {state.recent.map((id) => {
                     const app = appById(id);
@@ -348,7 +552,7 @@ function AppShell() {
               </>
             )}
 
-            <h2 className="section-title">Core workspaces</h2>
+            <h2 className="section-title">Core apps</h2>
             <div className="app-grid">
               {CORE_APPS.map((app) => (
                 <AppCard
@@ -357,7 +561,11 @@ function AppShell() {
                   favorite={state.favorites.includes(app.id)}
                   probe={probes[app.id]}
                   onOpen={() => void openApp(app.id)}
-                  onToggleFavorite={() => state.toggleFavorite(app.id)}
+                  onToggleFavorite={() => {
+                    const was = state.favorites.includes(app.id);
+                    state.toggleFavorite(app.id);
+                    showToast(was ? "Removed from favorites" : "Added to favorites");
+                  }}
                   disabled={!online}
                 />
               ))}
@@ -376,11 +584,18 @@ function AppShell() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search apps, tools, docs…"
+                placeholder="Search by name or topic…"
                 aria-label="Search apps"
+                autoCapitalize="off"
+                autoCorrect="off"
               />
+              {query && (
+                <button type="button" className="clear-search" onClick={() => setQuery("")} aria-label="Clear search">
+                  ×
+                </button>
+              )}
             </label>
-            <div className="chips wrap">
+            <div className="chips wrap" role="tablist" aria-label="Categories">
               {(["all", "ai", "comms", "work", "learn", "secure", "tools"] as const).map((item) => (
                 <button
                   key={item}
@@ -399,27 +614,40 @@ function AppShell() {
                   app={app}
                   favorite={state.favorites.includes(app.id)}
                   onOpen={() => void openApp(app.id)}
-                  onToggleFavorite={() => state.toggleFavorite(app.id)}
-                  disabled={!online && !app.url.includes("talktoai.org")}
+                  onToggleFavorite={() => {
+                    const was = state.favorites.includes(app.id);
+                    state.toggleFavorite(app.id);
+                    showToast(was ? "Removed from favorites" : "Added to favorites");
+                  }}
+                  disabled={!online}
                 />
               ))}
             </div>
-            {filteredApps.length === 0 && <p className="empty">No apps match that search.</p>}
+            {filteredApps.length === 0 && (
+              <p className="empty">No apps match “{query}”. Try AI, mail, docs, or desktop.</p>
+            )}
 
             <div className="panel">
               <h3>Open any HTTPS link</h3>
+              <p className="muted">http:// is blocked on purpose. Valid links are also saved to bookmarks.</p>
               <div className="url-row">
-                <input value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} aria-label="Custom URL" />
+                <input
+                  value={customUrl}
+                  onChange={(e) => setCustomUrl(e.target.value)}
+                  aria-label="Custom HTTPS URL"
+                  placeholder="https://example.com"
+                  inputMode="url"
+                />
                 <button
                   type="button"
                   className="btn primary"
                   onClick={() => {
                     try {
-                      const url = new URL(customUrl);
+                      const url = new URL(customUrl.trim());
                       if (url.protocol !== "https:") throw new Error("HTTPS only");
                       state.addBookmark(url.hostname, url.toString());
                       void openExternal(url.toString());
-                      showToast("Opened & bookmarked");
+                      showToast("Opened and bookmarked");
                     } catch {
                       showToast("Enter a valid https:// URL");
                     }
@@ -434,7 +662,10 @@ function AppShell() {
 
         {state.tab === "tools" && (
           <section className="pane" aria-label="Tools">
-            <h2 className="section-title">Operator tools</h2>
+            <h2 className="section-title">Tools</h2>
+            <p className="muted intro-line">
+              Checks and shortcuts for operators. Service checks measure network reachability, not full account health.
+            </p>
             <div className="tool-list">
               {TOOLS.map((tool) => (
                 <button
@@ -450,7 +681,7 @@ function AppShell() {
               ))}
             </div>
 
-            <h2 className="section-title">Core probes</h2>
+            <h2 className="section-title">Core service status</h2>
             <div className="probe-list">
               {CORE_APPS.map((app) => {
                 const probe = probes[app.id];
@@ -458,7 +689,7 @@ function AppShell() {
                   <div key={app.id} className="probe-row">
                     <span>{app.name}</span>
                     <em className={`probe ${probe?.state || "idle"}`}>
-                      {probe?.state || "not checked"}
+                      {probeLabel(probe?.state)}
                       {probe?.ms != null ? ` · ${probe.ms}ms` : ""}
                     </em>
                   </div>
@@ -466,16 +697,22 @@ function AppShell() {
               })}
             </div>
             <button type="button" className="btn primary block" onClick={() => void runProbes()}>
-              Run status check
+              Run service check
             </button>
           </section>
         )}
 
         {state.tab === "notes" && (
           <section className="pane" aria-label="Notes">
-            <h2 className="section-title">Private notes</h2>
+            <div className="section-row">
+              <h2 className="section-title">Private notes</h2>
+              <span className={`save-pill ${notesSavedFlash ? "flash" : ""}`}>
+                {notesSavedFlash ? "Saved" : `${wordCount(state.notes)} words`}
+              </span>
+            </div>
             <p className="muted">
-              Stored only on this device via OS-backed Preferences. Not uploaded to TalkToAI servers.
+              Stored only on this device (OS preferences / browser storage). Not uploaded to TalkToAI servers by this
+              shell.
             </p>
             <textarea
               className="notes"
@@ -491,7 +728,7 @@ function AppShell() {
                 className="btn ghost"
                 onClick={async () => {
                   await copyText(state.notes);
-                  showToast("Notes copied");
+                  showToast(state.notes ? "Notes copied" : "Nothing to copy");
                 }}
               >
                 Copy
@@ -499,9 +736,29 @@ function AppShell() {
               <button
                 type="button"
                 className="btn ghost"
+                onClick={async () => {
+                  try {
+                    const mode = await shareText("ZERO ONE notes", state.notes || "(empty notes)");
+                    showToast(mode === "shared" ? "Share sheet opened" : "Notes copied");
+                  } catch {
+                    showToast("Share cancelled");
+                  }
+                }}
+              >
+                Share
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
                 onClick={() => {
-                  state.setNotes("");
-                  showToast("Notes cleared");
+                  if (!state.notes.trim()) {
+                    showToast("Notes already empty");
+                    return;
+                  }
+                  if (window.confirm("Clear all notes on this device?")) {
+                    state.setNotes("");
+                    showToast("Notes cleared");
+                  }
                 }}
               >
                 Clear
@@ -523,11 +780,13 @@ function AppShell() {
                   value={state.openMode}
                   onChange={(event) => state.setOpenMode(event.target.value as "embed" | "sheet")}
                 >
-                  <option value="embed">In-app embed (web)</option>
-                  <option value="sheet">System browser sheet</option>
+                  <option value="embed">In-app page (web only)</option>
+                  <option value="sheet">System browser (recommended for logins)</option>
                 </select>
               </label>
-              <p className="muted">Native Android/iOS always prefers the secure browser sheet for reliable logins.</p>
+              <p className="muted">
+                On Android and iPhone, workspaces always open in a secure browser sheet so sign-in works reliably.
+              </p>
             </div>
 
             <div className="panel">
@@ -535,19 +794,37 @@ function AppShell() {
                 <strong>Version</strong> {APP_VERSION} · build {APP_BUILD}
               </p>
               <p className="muted">
-                {platformLabel()} · {isNative() ? "Native shell" : "Progressive web app"}
+                {platformLabel()} · {isNative() ? "Native app" : "Web app (PWA)"}
+                {release?.updated ? ` · status updated ${release.updated.slice(0, 10)}` : ""}
               </p>
-              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.sourceMobile)}>
-                Mobile source
+              {release?.sha256Apk && (
+                <p className="hash-line muted">
+                  Latest APK SHA-256: <code>{release.sha256Apk.slice(0, 16)}…</code>
+                </p>
+              )}
+              <button type="button" className="btn ghost block" onClick={() => setWhatsNewForced(true)}>
+                What’s new in {APP_VERSION}
               </button>
-              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.sourceDesktop)}>
-                Desktop source
+              <button type="button" className="btn ghost block" onClick={() => setGettingStartedOpen(true)}>
+                Getting started
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.latestApk)}>
+                Download Android APK
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.installHub)}>
+                Install hub + QR codes
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.desktop)}>
+                Desktop downloads
               </button>
               <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.mobilePrivacy)}>
                 Privacy
               </button>
-              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.installHub)}>
-                Install hub + QR
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.sourceMobile)}>
+                Mobile source code
+              </button>
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.sourceDesktop)}>
+                Desktop source code
               </button>
               <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.playKit)}>
                 Play Console kit
@@ -556,16 +833,12 @@ function AppShell() {
 
             <div className="panel danger">
               <strong>Reset local data</strong>
-              <p className="muted">Clears favorites, recents, notes, bookmarks, and onboarding on this device only.</p>
-              <button
-                type="button"
-                className="btn ghost"
-                onClick={async () => {
-                  await state.resetLocal();
-                  showToast("Local data reset");
-                }}
-              >
-                Reset this device
+              <p className="muted">
+                Clears favorites, recents, notes, bookmarks, and onboarding on this device only. Remote accounts are
+                not deleted.
+              </p>
+              <button type="button" className="btn ghost" onClick={() => setConfirmReset(true)}>
+                Reset this device…
               </button>
             </div>
           </section>
@@ -599,16 +872,25 @@ function AppShell() {
 
       {assistantOpen && (
         <div className="modal-backdrop" onClick={() => setAssistantOpen(false)}>
-          <div className="sheet" role="dialog" aria-label="Assistant" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet" role="dialog" aria-label="Help" onClick={(e) => e.stopPropagation()}>
             <header className="sheet-head">
-              <strong>ZERO ONE Assistant</strong>
+              <strong>Help</strong>
               <button type="button" className="btn ghost" onClick={() => setAssistantOpen(false)}>
                 Close
               </button>
             </header>
-            <p className="muted">Straight answers. For deep AI chat, open OpenZero or ZeroThink.</p>
+            <p className="muted">Short answers about ZERO ONE. For real AI chat, open OpenZero or ZeroThink.</p>
+            <label className="search-wrap sheet-search">
+              <IconSearch />
+              <input
+                value={assistantFilter}
+                onChange={(e) => setAssistantFilter(e.target.value)}
+                placeholder="Search help…"
+                aria-label="Search help"
+              />
+            </label>
             <div className="faq-list">
-              {ASSISTANT_FAQ.map((item) => (
+              {filteredFaq.map((item) => (
                 <button
                   key={item.q}
                   type="button"
@@ -634,6 +916,7 @@ function AppShell() {
                   )}
                 </button>
               ))}
+              {filteredFaq.length === 0 && <p className="empty">No help topics match that search.</p>}
             </div>
             <div className="btn-row">
               <button type="button" className="btn primary" onClick={() => void openApp("openzero")}>
@@ -649,9 +932,9 @@ function AppShell() {
 
       {checklistOpen && (
         <div className="modal-backdrop" onClick={() => setChecklistOpen(false)}>
-          <div className="sheet" role="dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet" role="dialog" aria-label="Security basics" onClick={(e) => e.stopPropagation()}>
             <header className="sheet-head">
-              <strong>Security checklist</strong>
+              <strong>Security basics</strong>
               <button type="button" className="btn ghost" onClick={() => setChecklistOpen(false)}>
                 Close
               </button>
@@ -661,6 +944,44 @@ function AppShell() {
                 <li key={line}>{line}</li>
               ))}
             </ul>
+          </div>
+        </div>
+      )}
+
+      {gettingStartedOpen && (
+        <div className="modal-backdrop" onClick={() => setGettingStartedOpen(false)}>
+          <div className="sheet" role="dialog" aria-label="Getting started" onClick={(e) => e.stopPropagation()}>
+            <header className="sheet-head">
+              <strong>Getting started</strong>
+              <button type="button" className="btn ghost" onClick={() => setGettingStartedOpen(false)}>
+                Close
+              </button>
+            </header>
+            <div className="gs-list">
+              {GETTING_STARTED.map((item) => {
+                const done = state.checklistDone.includes(item.title);
+                return (
+                  <button
+                    key={item.title}
+                    type="button"
+                    className={`gs-item ${done ? "done" : ""}`}
+                    onClick={() => state.toggleChecklistItem(item.title)}
+                  >
+                    <span className="gs-check" aria-hidden="true">
+                      {done ? "✓" : ""}
+                    </span>
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>{item.body}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="muted">
+              {state.checklistDone.length}/{GETTING_STARTED.length} marked done — taps only mark progress on this
+              device.
+            </p>
           </div>
         </div>
       )}
@@ -675,7 +996,9 @@ function AppShell() {
               </button>
             </header>
             {state.bookmarks.length === 0 ? (
-              <p className="empty">No bookmarks yet. Open an app and tap Save, or add an HTTPS URL in Apps.</p>
+              <p className="empty">
+                No bookmarks yet. Open an app and tap Save, or paste an HTTPS URL under Apps.
+              </p>
             ) : (
               <div className="bookmark-list">
                 {state.bookmarks.map((item) => (
@@ -691,6 +1014,34 @@ function AppShell() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {confirmReset && (
+        <div className="modal-backdrop" onClick={() => setConfirmReset(false)}>
+          <div className="modal-card" role="dialog" aria-labelledby="reset-title" onClick={(e) => e.stopPropagation()}>
+            <h2 id="reset-title">Reset this device?</h2>
+            <p className="muted">
+              This clears favorites, recents, notes, bookmarks, and onboarding stored on this device. It does not
+              delete your OpenZero, ZMail, or other online accounts.
+            </p>
+            <div className="btn-row">
+              <button type="button" className="btn ghost" onClick={() => setConfirmReset(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn danger-solid"
+                onClick={async () => {
+                  await state.resetLocal();
+                  setConfirmReset(false);
+                  showToast("Local data reset");
+                }}
+              >
+                Reset local data
+              </button>
+            </div>
           </div>
         </div>
       )}

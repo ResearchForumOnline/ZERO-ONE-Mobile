@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Install ZERO ONE — phone, Windows, Mac, Linux</title>
+  <meta name="description" content="Install ZERO ONE: Android APK, iPhone Home Screen app, Windows, macOS, Linux. One page, clear links, checksums included.">
+  <link rel="canonical" href="https://talktoai.org/ZeroOne/install/">
+  <meta name="theme-color" content="#05070b">
+  <meta property="og:title" content="Install ZERO ONE">
+  <meta property="og:description" content="Phone and desktop install links with QR codes and checksums.">
+  <meta property="og:url" content="https://talktoai.org/ZeroOne/install/">
+  <meta property="og:image" content="https://talktoai.org/ZeroOne/logo.png">
+  <style>
+    :root{color-scheme:dark;--ink:#f2f7ff;--muted:#a8b6c9;--cyan:#16e8d5;--green:#00ff85;--line:rgba(255,255,255,.14)}
+    *{box-sizing:border-box}body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;background:#05070b;color:var(--ink)}
+    body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 20% 0,rgba(22,232,213,.12),transparent 40%),#05070b}
+    .wrap{width:min(980px,calc(100% - 32px));margin:auto;padding:28px 0 64px}
+    a{color:var(--cyan)} .muted{color:var(--muted)}
+    h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.05em;line-height:1.05;margin:10px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+    .card{border:1px solid var(--line);border-radius:18px;padding:18px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:10px}
+    .card h2{margin:0;font-size:18px}
+    .card p{margin:0;color:var(--muted);font-size:13.5px;flex:1}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;text-decoration:none;font-weight:700;background:linear-gradient(135deg,var(--cyan),var(--green));color:#032521}
+    .btn2{background:transparent;border:1px solid var(--line);color:#fff}
+    .qr{width:140px;height:140px;border-radius:12px;background:#fff;padding:8px;align-self:flex-start}
+    .hash{font:12px/1.4 ui-monospace,monospace;color:var(--muted);word-break:break-all}
+    nav{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.12em;color:#fff;text-decoration:none}
+    .brand img{width:36px;height:36px;border-radius:10px;object-fit:contain}
+    footer{margin-top:36px;color:var(--muted);font-size:13px}
+    .note{margin-top:18px;padding:14px 16px;border-left:2px solid #ffd166;background:rgba(255,209,102,.05);border-radius:0 12px 12px 0;color:var(--muted);font-size:13px}
+    code{font-family:ui-monospace,monospace;font-size:12.5px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/ZeroOne/"><img src="/ZeroOne/logo.png" alt="" width="36" height="36">ZERO ONE</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn2 btn" href="/ZeroOne/">All downloads</a>
+        <a class="btn2 btn" href="/ZeroOne/app/">Open app</a>
+      </div>
+    </nav>
+    <p class="muted">INSTALL HUB · PHONE + DESKTOP</p>
+    <h1>Install ZERO ONE in one place</h1>
+    <p class="muted">Pick phone or computer. No store account is required for the APK or desktop installers. iPhone uses “Add to Home Screen”.</p>
+
+    <div class="grid">
+      <article class="card">
+        <img class="qr" src="qr/pwa.png" alt="QR code for ZERO ONE mobile web app" width="140" height="140">
+        <h2>Phone app (recommended)</h2>
+        <p>Works on Android and iPhone. Open the web app, then add it to your Home Screen for a full-screen icon.</p>
+        <a class="btn" href="/ZeroOne/app/">Open mobile app</a>
+      </article>
+      <article class="card">
+        <img class="qr" src="qr/apk.png" alt="QR code for Android APK" width="140" height="140">
+        <h2>Android APK (signed)</h2>
+        <p>Sideload install. Your browser may ask once to allow installs from unknown sources — that is normal for APKs outside Play Store.</p>
+        <a class="btn" href="/ZeroOne/ZERO-ONE-android-latest.apk">Download latest APK</a>
+        <a class="btn btn2" href="/ZeroOne/ZERO-ONE-0.4.0-android-release.apk">Versioned APK 0.4.0</a>
+        <p class="hash" id="apk-hash">Loading checksum…</p>
+      </article>
+      <article class="card">
+        <img class="qr" src="qr/win.png" alt="QR code for Windows installer" width="140" height="140">
+        <h2>Windows 10 / 11</h2>
+        <p>Desktop 0.6.3 — stay signed in, encrypted ZMail autofill, ZSEC on the computer.</p>
+        <a class="btn" href="https://github.com/ResearchForumOnline/ZERO-ONE-Desktop/releases/download/v0.6.3/ZERO-ONE-0.6.3-win-x64.exe">Download Windows EXE</a>
+        <p class="hash">SHA-256 2352DA64394017D93DC6F9B7A486CF0DBD7ED26082EEB37B5CE69F1401A9259B</p>
+      </article>
+      <article class="card">
+        <img class="qr" src="qr/install.png" alt="QR code for ZERO ONE install page" width="140" height="140">
+        <h2>Mac · Linux · more</h2>
+        <p>DMG, AppImage, DEB, Play Console kit, and package manager manifests live on the full downloads page.</p>
+        <a class="btn btn2" href="/ZeroOne/#desktop">Desktop packages</a>
+        <a class="btn btn2" href="/ZeroOne/play/">Play kit</a>
+      </article>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>For power users</h2>
+      <p><strong>Windows (after winget PR merges):</strong> <code>winget install TalkToAI.ZeroOne</code></p>
+      <p><strong>Scoop:</strong> use <code>distribution/scoop/zero-one.json</code> from the desktop repository.</p>
+      <p><strong>APK auto-updaters:</strong> point at <code>https://talktoai.org/ZeroOne/ZERO-ONE-android-latest.apk</code> or the GitHub Mobile releases feed.</p>
+      <p><strong>Source:</strong> <a href="https://github.com/ResearchForumOnline/ZERO-ONE-Desktop">Desktop</a> · <a href="https://github.com/ResearchForumOnline/ZERO-ONE-Mobile">Mobile</a></p>
+    </div>
+
+    <p class="note"><strong>Trust tip:</strong> Prefer files from talktoai.org/ZeroOne or official GitHub Releases. Compare SHA-256 when you can. Windows may show SmartScreen until Authenticode is purchased — that is a signing cost, not a hidden installer.</p>
+
+    <p class="muted" style="margin-top:18px">
+      <a href="/ZeroOne/status.json">Live status JSON</a> ·
+      <a href="/ZeroOne/SHA256SUMS-mobile-latest.txt">Mobile checksums</a> ·
+      <a href="/ZeroOne/SHA256SUMS-desktop-0.6.3.txt">Desktop checksums</a> ·
+      <a href="/ZeroOne/privacy-mobile.html">Mobile privacy</a>
+    </p>
+    <footer>© 2026 QUANTUMENCRYPTION1 LTD · Apache-2.0</footer>
+  </div>
+  <script>
+    fetch('/ZeroOne/status.json', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var h = document.getElementById('apk-hash');
+        if (h && j.mobile && j.mobile.sha256_apk) {
+          h.textContent = 'SHA-256 ' + j.mobile.sha256_apk + ' · mobile ' + (j.mobile.version || '');
+        }
+      })
+      .catch(function () {
+        var h = document.getElementById('apk-hash');
+        if (h) h.textContent = 'See status.json for the current SHA-256.';
+      });
+  </script>
+</body>
+</html>

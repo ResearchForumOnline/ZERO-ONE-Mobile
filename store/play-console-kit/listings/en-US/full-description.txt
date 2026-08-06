@@ -1,22 +1,20 @@
-ZERO ONE is your mobile command center for the TalkToAI stack.
+ZERO ONE is a private mobile command center for the TalkToAI stack.
 
-Open four workspaces without juggling bookmarks:
-• OpenZero — free AI panel
-• ZeroThink — research and deeper reasoning
-• ZMail — secure mail
-• CallChat — voice and video when you need it
+Open your everyday tools in one place:
+• OpenZero — AI chat
+• ZeroThink — deeper research sessions
+• ZMail — secure webmail
+• CallChat — voice and video
 
-Install once. Sign in to each service as needed. HTTPS only.
-Camera and microphone are requested only for CallChat.
+Also includes docs, install links, private on-device notes, bookmarks, and simple service checks.
 
-Prefer the installable web app?
-https://talktoai.org/ZeroOne/app/
+What we do not do:
+• No ads SDK
+• No analytics SDK in the shell
+• No folder scanning on the phone (ZSEC is desktop-only)
 
-Desktop (Windows, macOS, Linux) with stay-signed-in sessions and ZSEC:
-https://talktoai.org/ZeroOne/
+Camera and microphone are only used if you open CallChat and allow them.
 
-Open source (Apache-2.0):
-https://github.com/ResearchForumOnline/ZERO-ONE-Mobile
-
+Publisher: QUANTUMENCRYPTION1 LTD
 Privacy: https://talktoai.org/ZeroOne/privacy-mobile
-Support: https://talktoai.org/ZeroOne/
+Source: https://github.com/ResearchForumOnline/ZERO-ONE-Mobile
