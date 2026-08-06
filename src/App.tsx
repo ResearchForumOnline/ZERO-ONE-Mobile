@@ -7,36 +7,68 @@ import { Preferences } from "@capacitor/preferences";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import {
+  ALL_APPS,
+  APP_BUILD,
   APP_VERSION,
+  ASSISTANT_FAQ,
+  CORE_APPS,
   DESKTOP_DOWNLOAD,
   DESKTOP_SOURCE,
-  MOBILE_PAGE,
-  SERVICES,
+  INSTALL_HUB,
+  SECURITY_CHECKLIST,
   SOURCE_URL,
-  type ServiceDefinition,
-  type ServiceId,
+  STATUS_JSON,
+  TOOLS,
+  appById,
+  categoryLabel,
+  type AppItem,
+  type OpenMode,
+  type TabId,
 } from "./services";
 
-const LAST_VIEW_KEY = "zero-one-mobile-last-view";
-const ONBOARD_KEY = "zero-one-mobile-onboard-v2";
-const OPEN_MODE_KEY = "zero-one-mobile-open-mode";
+const K = {
+  onboard: "zo-onboard-v3",
+  openMode: "zo-open-mode",
+  favorites: "zo-favorites",
+  recent: "zo-recent",
+  notes: "zo-notes",
+  lastTab: "zo-last-tab",
+};
 
-type OpenMode = "embed" | "sheet";
+type ProbeState = "idle" | "checking" | "online" | "offline" | "error";
+type ProbeMap = Record<string, { state: ProbeState; ms?: number }>;
 
-async function lightTap() {
+async function tap() {
   try {
     if (Capacitor.isNativePlatform()) await Haptics.impact({ style: ImpactStyle.Light });
   } catch {
-    // web / unsupported
+    /* web */
   }
 }
 
-async function openExternal(url: string) {
+async function openUrl(url: string) {
   if (Capacitor.isNativePlatform()) {
     await Browser.open({ url, presentationStyle: "fullscreen" });
     return;
   }
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+async function shareInstall() {
+  const data = {
+    title: "ZERO ONE",
+    text: "Private command center for AI, mail, calls and tools.",
+    url: INSTALL_HUB,
+  };
+  if (navigator.share) {
+    await navigator.share(data);
+    return;
+  }
+  await navigator.clipboard.writeText(INSTALL_HUB);
+}
+
+async function copyText(text: string) {
+  await navigator.clipboard.writeText(text);
 }
 
 function useOnline() {
@@ -54,281 +86,124 @@ function useOnline() {
   return online;
 }
 
-function InstallBanner({ platformLabel }: { platformLabel: string }) {
-  const native = Capacitor.isNativePlatform();
-  if (native) return null;
-  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  return (
-    <div className="install-banner" role="note">
-      <strong>Install ZERO ONE on this phone</strong>
-      <span>
-        {isIos
-          ? "Safari → Share → Add to Home Screen. Full-screen icon, works offline shell."
-          : "Chrome menu → Install app or Add to Home screen. One tap from your home screen."}
-      </span>
-      <small>{platformLabel}</small>
-    </div>
-  );
+async function probeUrl(url: string): Promise<{ ok: boolean; ms: number }> {
+  const start = performance.now();
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 6500);
+    // no-cors so CORS does not false-fail; timing still useful
+    await fetch(url, { method: "GET", mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+    clearTimeout(t);
+    return { ok: true, ms: Math.round(performance.now() - start) };
+  } catch {
+    return { ok: false, ms: Math.round(performance.now() - start) };
+  }
 }
 
 function Onboarding({ onDone }: { onDone: () => void }) {
   return (
-    <div className="onboard-backdrop" role="dialog" aria-labelledby="onboard-title">
+    <div className="onboard-backdrop" role="dialog" aria-labelledby="ob-title">
       <div className="onboard-card">
         <span className="mark">Ø</span>
-        <p className="eyebrow">WELCOME</p>
-        <h1 id="onboard-title">Four workspaces. One calm mobile shell.</h1>
-        <ul className="onboard-list">
-          <li><strong>OpenZero</strong> — free AI panel</li>
-          <li><strong>ZeroThink</strong> — deeper research studio</li>
-          <li><strong>ZMail</strong> — secure mail (stay signed in)</li>
-          <li><strong>CallChat</strong> — voice &amp; video when you need it</li>
-        </ul>
-        <p className="onboard-note">
-          HTTPS only. No desktop ZSEC scanner on phones — use desktop ZERO ONE for folder scans.
-        </p>
-        <button type="button" className="primary wide" onClick={onDone}>
-          Start using ZERO ONE
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function HelpView({ onBack, openMode, setOpenMode }: {
-  onBack: () => void;
-  openMode: OpenMode;
-  setOpenMode: (mode: OpenMode) => void;
-}) {
-  const native = Capacitor.isNativePlatform();
-  return (
-    <div className="help">
-      <header className="workspace-bar">
-        <button type="button" className="back" onClick={onBack} aria-label="Back">←</button>
-        <div>
-          <strong>Help &amp; settings</strong>
-          <small>ZERO ONE Mobile {APP_VERSION}</small>
-        </div>
-        <span className="chip">{native ? Capacitor.getPlatform() : "web"}</span>
-      </header>
-      <div className="help-body">
-        <section className="help-card">
-          <h2>How workspaces open</h2>
-          <p>
-            {native
-              ? "On Android and iPhone, workspaces open in a secure full-screen browser sheet so logins and anti-frame sites still work."
-              : "In the browser/PWA we embed when possible. If a site blocks frames, use Open outside."}
-          </p>
-          {!native && (
-            <div className="mode-row">
-              <button type="button" className={openMode === "embed" ? "active" : ""} onClick={() => setOpenMode("embed")}>
-                Prefer embed
-              </button>
-              <button type="button" className={openMode === "sheet" ? "active" : ""} onClick={() => setOpenMode("sheet")}>
-                Prefer new tab
-              </button>
-            </div>
-          )}
-        </section>
-        <section className="help-card">
-          <h2>Install</h2>
-          <p><strong>iPhone:</strong> Safari → Share → Add to Home Screen.</p>
-          <p><strong>Android:</strong> Chrome → Install app / Add to Home screen.</p>
-          <p><strong>Windows / Mac / Linux:</strong> desktop installers on the download page.</p>
-          <a className="linkish" href={MOBILE_PAGE}>talktoai.org/ZeroOne</a>
-        </section>
-        <section className="help-card">
-          <h2>Stay signed in</h2>
-          <p>
-            Phone sessions follow each site’s normal cookies. Desktop ZERO ONE 0.6.3+ also saves encrypted
-            ZMail logins and durable ZeroThink cookies on that PC.
-          </p>
-        </section>
-        <section className="help-card">
-          <h2>Links</h2>
-          <a className="link-row" href={DESKTOP_DOWNLOAD}>Desktop installers</a>
-          <a className="link-row" href={SOURCE_URL} target="_blank" rel="noreferrer">Mobile source (GitHub)</a>
-          <a className="link-row" href={DESKTOP_SOURCE} target="_blank" rel="noreferrer">Desktop source (GitHub)</a>
-        </section>
-      </div>
-    </div>
-  );
-}
-
-function Home({
-  onOpen,
-  onHelp,
-  platformLabel,
-  online,
-}: {
-  onOpen: (id: Exclude<ServiceId, "home" | "help">) => void;
-  onHelp: () => void;
-  platformLabel: string;
-  online: boolean;
-}) {
-  return (
-    <div className="home">
-      {!online && (
-        <div className="offline-banner" role="status">You are offline. Reconnect to open workspaces.</div>
-      )}
-      <header className="home-hero">
-        <span className="mark">Ø</span>
         <p className="eyebrow">ZERO ONE · MOBILE {APP_VERSION}</p>
-        <h1>Your stack.<br /><em>One private command.</em></h1>
-        <p className="lead">
-          OpenZero, ZeroThink, ZMail and CallChat — without juggling four bookmarks.
-          Install to your Home Screen for an app icon.
-        </p>
-        <p className="platform-chip">{platformLabel}</p>
-      </header>
-
-      <InstallBanner platformLabel={platformLabel} />
-
-      <section className="service-grid" aria-label="Workspaces">
-        {SERVICES.map((service) => (
-          <button
-            key={service.id}
-            type="button"
-            className="service-card"
-            style={{ ["--accent" as string]: service.accent }}
-            onClick={() => onOpen(service.id)}
-            disabled={!online}
-          >
-            <span className="glyph">{service.short}</span>
-            <strong>{service.name}</strong>
-            <small>{service.description}</small>
-          </button>
-        ))}
-      </section>
-
-      <section className="home-links">
-        <button type="button" className="link-card buttonish" onClick={onHelp}>
-          <strong>Help &amp; install tips</strong>
-          <span>Settings · wording · links</span>
-        </button>
-        <a className="link-card" href={DESKTOP_DOWNLOAD}>
-          <strong>Desktop for PC</strong>
-          <span>Windows · macOS · Linux · ZSEC</span>
-        </a>
-      </section>
-
-      <p className="fineprint">
-        HTTPS only. Camera and mic are asked only for CallChat. Folder scanning with ZSEC is on the desktop app.
-      </p>
+        <h1 id="ob-title">Not just four links. A real command center.</h1>
+        <ul className="onboard-list">
+          <li><strong>12+ apps</strong> — AI, mail, calls, shop, docs, panel, more</li>
+          <li><strong>Tools</strong> — live status checks, security checklist, share</li>
+          <li><strong>Notes</strong> — private, on-device only</li>
+          <li><strong>Favorites &amp; recents</strong> — pin what you use daily</li>
+          <li><strong>Assistant</strong> — plain answers + deep links</li>
+        </ul>
+        <button type="button" className="primary wide" onClick={onDone}>Enter command center</button>
+      </div>
     </div>
   );
 }
 
 function Workspace({
-  service,
-  onBack,
+  app,
   openMode,
+  onBack,
+  onToggleFav,
+  isFav,
 }: {
-  service: ServiceDefinition;
-  onBack: () => void;
+  app: AppItem;
   openMode: OpenMode;
+  onBack: () => void;
+  onToggleFav: () => void;
+  isFav: boolean;
 }) {
   const native = Capacitor.isNativePlatform();
   const preferSheet = native || openMode === "sheet";
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(!preferSheet);
-  const [reloadKey, setReloadKey] = useState(0);
+  const [key, setKey] = useState(0);
 
   useEffect(() => {
     if (!preferSheet) return;
     let alive = true;
     void (async () => {
       try {
-        await openExternal(service.url);
+        await openUrl(app.url);
       } catch {
         if (alive) setFailed(true);
       }
     })();
-    if (!native) return () => {
-      alive = false;
-    };
-    const sub = Browser.addListener("browserFinished", () => {
-      onBack();
-    });
+    if (!native) return () => { alive = false; };
+    const sub = Browser.addListener("browserFinished", () => onBack());
     return () => {
       alive = false;
-      void sub.then((handle) => handle.remove());
+      void sub.then((h) => h.remove());
       void Browser.close().catch(() => {});
     };
-  }, [preferSheet, native, service.url, onBack, reloadKey]);
+  }, [preferSheet, native, app.url, onBack, key]);
 
   return (
     <div className="workspace">
-      <header className="workspace-bar" style={{ borderColor: `${service.accent}55` }}>
-        <button type="button" className="back" onClick={onBack} aria-label="Back to home">←</button>
+      <header className="workspace-bar" style={{ borderColor: `${app.accent}55` }}>
+        <button type="button" className="back" onClick={onBack} aria-label="Back">←</button>
         <div>
-          <strong>{service.name}</strong>
-          <small>{service.tip}</small>
+          <strong>{app.name}</strong>
+          <small>{app.tip}</small>
         </div>
         <div className="bar-actions">
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => {
-              setFailed(false);
-              setLoading(true);
-              setReloadKey((k) => k + 1);
-            }}
-          >
-            Reload
-          </button>
-          <button type="button" className="ghost" onClick={() => void openExternal(service.url)}>
-            Open
-          </button>
+          <button type="button" className="ghost" onClick={onToggleFav}>{isFav ? "★" : "☆"}</button>
+          <button type="button" className="ghost" onClick={() => { setFailed(false); setLoading(true); setKey((k) => k + 1); }}>Reload</button>
+          <button type="button" className="ghost" onClick={() => void openUrl(app.url)}>Open</button>
         </div>
       </header>
-
       {preferSheet ? (
         <div className="workspace-panel">
           <span className="spinner" />
-          <h2>{service.name} is open</h2>
-          <p>
-            {native
-              ? "Use the secure sheet above. Close it or tap ← to return to ZERO ONE."
-              : "Opened in a new browser tab. Come back here any time from the Home Screen icon."}
-          </p>
-          {service.needsMedia && (
-            <p className="tip">CallChat may ask for camera and microphone permission.</p>
-          )}
-          <button type="button" className="primary" onClick={() => void openExternal(service.url)}>
-            Open {service.name} again
-          </button>
-          {failed && <p className="error-text">Could not open — check your connection and try again.</p>}
+          <h2>{app.name} is open</h2>
+          <p>{native ? "Secure in-app browser sheet. Close it or tap ← to return." : "Opened in a new tab. Keep ZERO ONE pinned on your Home Screen."}</p>
+          {app.needsMedia && <p className="tip">CallChat may request camera and microphone.</p>}
+          <button type="button" className="primary" onClick={() => void openUrl(app.url)}>Open again</button>
+          {failed && <p className="error-text">Could not open — check connection.</p>}
         </div>
       ) : (
         <>
           {loading && !failed && (
             <div className="workspace-loading" role="status">
-              <span className="spinner" />
-              <strong>Opening {service.name}…</strong>
+              <span className="spinner" /><strong>Opening {app.name}…</strong>
             </div>
           )}
           {failed ? (
             <div className="workspace-panel">
-              <h2>Could not show this page inside the app</h2>
-              <p>Some sites block embedded frames. Open outside instead — it still works with your account.</p>
-              <button type="button" className="primary" onClick={() => void openExternal(service.url)}>
-                Open {service.name}
-              </button>
+              <h2>Could not embed this site</h2>
+              <p>Some pages block frames. Open outside — your login still works.</p>
+              <button type="button" className="primary" onClick={() => void openUrl(app.url)}>Open {app.name}</button>
             </div>
           ) : (
             <iframe
-              key={`${service.id}-${reloadKey}`}
-              title={service.name}
+              key={`${app.id}-${key}`}
+              title={app.name}
               className="workspace-frame"
-              src={service.url}
-              allow="camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation"
+              src={app.url}
+              allow="camera; microphone; clipboard-read; clipboard-write; fullscreen"
               referrerPolicy="no-referrer-when-downgrade"
               onLoad={() => setLoading(false)}
-              onError={() => {
-                setLoading(false);
-                setFailed(true);
-              }}
+              onError={() => { setLoading(false); setFailed(true); }}
             />
           )}
         </>
@@ -338,20 +213,43 @@ function Workspace({
 }
 
 export default function App() {
-  const [view, setView] = useState<ServiceId>("home");
+  const online = useOnline();
+  const [tab, setTab] = useState<TabId>("home");
   const [showOnboard, setShowOnboard] = useState(false);
   const [openMode, setOpenMode] = useState<OpenMode>("embed");
-  const online = useOnline();
+  const [activeAppId, setActiveAppId] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<string[]>(["openzero", "zerothink", "zmail", "callchat"]);
+  const [recent, setRecent] = useState<string[]>([]);
+  const [notes, setNotes] = useState("");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"all" | AppItem["category"]>("all");
+  const [probes, setProbes] = useState<ProbeMap>({});
+  const [toast, setToast] = useState("");
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantQ, setAssistantQ] = useState<string | null>(null);
+  const [checklistOpen, setChecklistOpen] = useState(false);
+  const [releaseInfo, setReleaseInfo] = useState<string>("");
 
   const platformLabel = useMemo(() => {
     if (!Capacitor.isNativePlatform()) return "Web · install to Home Screen";
-    return Capacitor.getPlatform() === "ios" ? "iPhone / iPad app" : "Android app";
+    return Capacitor.getPlatform() === "ios" ? "iPhone / iPad" : "Android";
   }, []);
 
-  const service = useMemo(
-    () => (view === "home" || view === "help" ? null : SERVICES.find((item) => item.id === view) || null),
-    [view],
-  );
+  const activeApp = activeAppId ? appById(activeAppId) : null;
+
+  const filteredApps = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return ALL_APPS.filter((a) => {
+      if (category !== "all" && a.category !== category) return false;
+      if (!q) return true;
+      return `${a.name} ${a.description} ${a.short} ${a.category}`.toLowerCase().includes(q);
+    });
+  }, [query, category]);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(""), 2200);
+  };
 
   useEffect(() => {
     void (async () => {
@@ -361,89 +259,431 @@ export default function App() {
           await StatusBar.setBackgroundColor({ color: "#05070b" });
           await SplashScreen.hide();
         }
-      } catch {
-        // optional
-      }
-      const [onboard, mode, saved] = await Promise.all([
-        Preferences.get({ key: ONBOARD_KEY }),
-        Preferences.get({ key: OPEN_MODE_KEY }),
-        Preferences.get({ key: LAST_VIEW_KEY }),
+      } catch { /* optional */ }
+      const [ob, mode, fav, rec, note, lastTab] = await Promise.all([
+        Preferences.get({ key: K.onboard }),
+        Preferences.get({ key: K.openMode }),
+        Preferences.get({ key: K.favorites }),
+        Preferences.get({ key: K.recent }),
+        Preferences.get({ key: K.notes }),
+        Preferences.get({ key: K.lastTab }),
       ]);
-      if (!onboard.value) setShowOnboard(true);
+      if (!ob.value) setShowOnboard(true);
       if (mode.value === "sheet" || mode.value === "embed") setOpenMode(mode.value);
-      if (saved.value && SERVICES.some((s) => s.id === saved.value)) {
-        setView(saved.value as ServiceId);
+      if (fav.value) {
+        try { setFavorites(JSON.parse(fav.value)); } catch { /* keep default */ }
       }
+      if (rec.value) {
+        try { setRecent(JSON.parse(rec.value)); } catch { /* */ }
+      }
+      if (note.value) setNotes(note.value);
+      if (lastTab.value && ["home", "apps", "tools", "notes", "more"].includes(lastTab.value)) {
+        setTab(lastTab.value as TabId);
+      }
+      try {
+        const r = await fetch(STATUS_JSON, { cache: "no-store" });
+        if (r.ok) {
+          const j = await r.json();
+          setReleaseInfo(`Desktop ${j.desktop?.version || "?"} · Mobile ${j.mobile?.version || APP_VERSION}`);
+        }
+      } catch { /* offline */ }
     })();
   }, []);
 
-  useEffect(() => {
-    if (view === "home" || view === "help") return;
-    void Preferences.set({ key: LAST_VIEW_KEY, value: view });
-  }, [view]);
-
-  useEffect(() => {
-    void Preferences.set({ key: OPEN_MODE_KEY, value: openMode });
-  }, [openMode]);
+  useEffect(() => { void Preferences.set({ key: K.openMode, value: openMode }); }, [openMode]);
+  useEffect(() => { void Preferences.set({ key: K.favorites, value: JSON.stringify(favorites) }); }, [favorites]);
+  useEffect(() => { void Preferences.set({ key: K.recent, value: JSON.stringify(recent) }); }, [recent]);
+  useEffect(() => { void Preferences.set({ key: K.notes, value: notes }); }, [notes]);
+  useEffect(() => { void Preferences.set({ key: K.lastTab, value: tab }); }, [tab]);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     let handle: { remove: () => Promise<void> } | undefined;
     void CapApp.addListener("backButton", ({ canGoBack }) => {
-      if (view !== "home") {
-        setView("home");
-        return;
-      }
+      if (activeAppId) { setActiveAppId(null); return; }
+      if (assistantOpen) { setAssistantOpen(false); return; }
+      if (checklistOpen) { setChecklistOpen(false); return; }
+      if (tab !== "home") { setTab("home"); return; }
       if (!canGoBack) void CapApp.exitApp();
-    }).then((listener) => {
-      handle = listener;
-    });
-    return () => {
-      void handle?.remove();
-    };
-  }, [view]);
+    }).then((l) => { handle = l; });
+    return () => { void handle?.remove(); };
+  }, [activeAppId, assistantOpen, checklistOpen, tab]);
 
-  const open = useCallback(async (id: Exclude<ServiceId, "home" | "help">) => {
-    await lightTap();
-    setView(id);
+  const openApp = useCallback(async (id: string) => {
+    await tap();
+    setActiveAppId(id);
+    setRecent((prev) => [id, ...prev.filter((x) => x !== id)].slice(0, 12));
   }, []);
 
-  const back = useCallback(async () => {
-    await lightTap();
-    setView("home");
+  const toggleFav = useCallback((id: string) => {
+    setFavorites((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    showToast(favorites.includes(id) ? "Removed from favorites" : "Added to favorites");
+  }, [favorites]);
+
+  const runProbes = useCallback(async () => {
+    await tap();
+    const next: ProbeMap = {};
+    for (const app of CORE_APPS) next[app.id] = { state: "checking" };
+    setProbes({ ...next });
+    await Promise.all(
+      CORE_APPS.map(async (app) => {
+        const res = await probeUrl(app.url);
+        setProbes((p) => ({
+          ...p,
+          [app.id]: { state: res.ok ? "online" : "offline", ms: res.ms },
+        }));
+      }),
+    );
+    showToast("Status check finished");
   }, []);
 
-  const finishOnboard = useCallback(async () => {
-    await lightTap();
-    await Preferences.set({ key: ONBOARD_KEY, value: "1" });
-    setShowOnboard(false);
-  }, []);
+  const runTool = useCallback(async (id: string) => {
+    await tap();
+    const tool = TOOLS.find((t) => t.id === id);
+    if (!tool) return;
+    switch (tool.action) {
+      case "status":
+        setTab("tools");
+        await runProbes();
+        break;
+      case "checklist":
+        setChecklistOpen(true);
+        break;
+      case "share":
+        try {
+          await shareInstall();
+          showToast("Share sheet opened / link copied");
+        } catch {
+          showToast("Share cancelled");
+        }
+        break;
+      case "copy":
+        if (tool.url) {
+          await copyText(tool.url);
+          showToast("Copied to clipboard");
+        }
+        break;
+      case "notes":
+        setTab("notes");
+        break;
+      case "desktop":
+      case "open":
+        if (tool.url) await openUrl(tool.url);
+        break;
+      default:
+        break;
+    }
+  }, [runProbes]);
+
+  if (activeApp) {
+    return (
+      <div className="shell">
+        <Workspace
+          app={activeApp}
+          openMode={openMode}
+          onBack={() => setActiveAppId(null)}
+          onToggleFav={() => toggleFav(activeApp.id)}
+          isFav={favorites.includes(activeApp.id)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="shell">
-      {showOnboard && <Onboarding onDone={finishOnboard} />}
-      {view === "help" ? (
-        <HelpView onBack={back} openMode={openMode} setOpenMode={setOpenMode} />
-      ) : service ? (
-        <Workspace service={service} onBack={back} openMode={openMode} />
-      ) : (
-        <Home
-          onOpen={open}
-          onHelp={() => void (async () => { await lightTap(); setView("help"); })()}
-          platformLabel={platformLabel}
-          online={online}
+      {showOnboard && (
+        <Onboarding
+          onDone={async () => {
+            await tap();
+            await Preferences.set({ key: K.onboard, value: "1" });
+            setShowOnboard(false);
+          }}
         />
       )}
-      {view === "home" && (
-        <nav className="tabbar" aria-label="Quick open">
-          {SERVICES.map((item) => (
-            <button key={item.id} type="button" onClick={() => void open(item.id)} disabled={!online}>
-              <span style={{ color: item.accent }}>{item.short}</span>
-              <small>{item.name}</small>
-            </button>
-          ))}
-        </nav>
+
+      {!online && <div className="offline-banner" role="status">Offline — reconnect to open workspaces.</div>}
+
+      <header className="topbar">
+        <div>
+          <p className="eyebrow">ZERO ONE · {platformLabel}</p>
+          <h1 className="top-title">Command center</h1>
+          {releaseInfo && <p className="release-line">{releaseInfo}</p>}
+        </div>
+        <button type="button" className="assist-btn" onClick={() => { void tap(); setAssistantOpen(true); }}>
+          Assistant
+        </button>
+      </header>
+
+      <main className="main-scroll">
+        {tab === "home" && (
+          <section className="pane">
+            <div className="hero-card">
+              <span className="mark sm">Ø</span>
+              <div>
+                <strong>Your stack, one shell</strong>
+                <p>AI · mail · calls · shop · docs · panel · tools. Pin favorites. Check status. Keep notes private on-device.</p>
+              </div>
+            </div>
+
+            <div className="quick-row">
+              <button type="button" className="quick" onClick={() => void runProbes()}>Check status</button>
+              <button type="button" className="quick" onClick={() => void runTool("share")}>Share</button>
+              <button type="button" className="quick" onClick={() => void openUrl(INSTALL_HUB)}>Install hub</button>
+              <button type="button" className="quick" onClick={() => void openUrl(DESKTOP_DOWNLOAD)}>Desktop</button>
+            </div>
+
+            <h2 className="section-title">Favorites</h2>
+            <div className="app-grid">
+              {favorites.map((id) => {
+                const app = appById(id);
+                if (!app) return null;
+                const probe = probes[app.id];
+                return (
+                  <button key={id} type="button" className="app-card" style={{ ["--accent" as string]: app.accent }} onClick={() => void openApp(id)} disabled={!online}>
+                    <span className="glyph">{app.short}</span>
+                    <strong>{app.name}</strong>
+                    <small>{app.description}</small>
+                    {probe && <em className={`probe ${probe.state}`}>{probe.state}{probe.ms != null ? ` · ${probe.ms}ms` : ""}</em>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {recent.length > 0 && (
+              <>
+                <h2 className="section-title">Recent</h2>
+                <div className="chip-row">
+                  {recent.map((id) => {
+                    const app = appById(id);
+                    if (!app) return null;
+                    return (
+                      <button key={id} type="button" className="chip-btn" onClick={() => void openApp(id)}>{app.name}</button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            <h2 className="section-title">Core workspaces</h2>
+            <div className="app-grid">
+              {CORE_APPS.map((app) => (
+                <button key={app.id} type="button" className="app-card" style={{ ["--accent" as string]: app.accent }} onClick={() => void openApp(app.id)} disabled={!online}>
+                  <div className="card-top">
+                    <span className="glyph">{app.short}</span>
+                    {app.badge && <span className="badge">{app.badge}</span>}
+                  </div>
+                  <strong>{app.name}</strong>
+                  <small>{app.description}</small>
+                </button>
+              ))}
+            </div>
+
+            <button type="button" className="link-wide" onClick={() => setTab("apps")}>Browse all apps →</button>
+          </section>
+        )}
+
+        {tab === "apps" && (
+          <section className="pane">
+            <input
+              className="search"
+              placeholder="Search apps…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search apps"
+            />
+            <div className="chip-row wrap">
+              {(["all", "ai", "comms", "work", "learn", "secure", "tools"] as const).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`chip-btn ${category === c ? "active" : ""}`}
+                  onClick={() => setCategory(c)}
+                >
+                  {c === "all" ? "All" : categoryLabel(c)}
+                </button>
+              ))}
+            </div>
+            <div className="app-grid">
+              {filteredApps.map((app) => (
+                <button key={app.id} type="button" className="app-card" style={{ ["--accent" as string]: app.accent }} onClick={() => void openApp(app.id)} disabled={!online && !app.url.startsWith("https://talktoai.org")}>
+                  <div className="card-top">
+                    <span className="glyph">{app.short}</span>
+                    <button
+                      type="button"
+                      className="fav-mini"
+                      aria-label="Toggle favorite"
+                      onClick={(e) => { e.stopPropagation(); toggleFav(app.id); }}
+                    >
+                      {favorites.includes(app.id) ? "★" : "☆"}
+                    </button>
+                  </div>
+                  <strong>{app.name}</strong>
+                  <small>{app.description}</small>
+                  <em className="cat">{categoryLabel(app.category)}</em>
+                </button>
+              ))}
+            </div>
+            {filteredApps.length === 0 && <p className="empty">No apps match that search.</p>}
+          </section>
+        )}
+
+        {tab === "tools" && (
+          <section className="pane">
+            <h2 className="section-title">Tools that add real value</h2>
+            <div className="tool-list">
+              {TOOLS.map((tool) => (
+                <button key={tool.id} type="button" className="tool-card" style={{ borderColor: `${tool.accent}44` }} onClick={() => void runTool(tool.id)}>
+                  <strong style={{ color: tool.accent }}>{tool.name}</strong>
+                  <span>{tool.description}</span>
+                </button>
+              ))}
+            </div>
+
+            <h2 className="section-title">Core service probes</h2>
+            <div className="probe-list">
+              {CORE_APPS.map((app) => {
+                const p = probes[app.id];
+                return (
+                  <div key={app.id} className="probe-row">
+                    <span>{app.name}</span>
+                    <em className={`probe ${p?.state || "idle"}`}>{p?.state || "not checked"}{p?.ms != null ? ` · ${p.ms}ms` : ""}</em>
+                  </div>
+                );
+              })}
+            </div>
+            <button type="button" className="primary wide" onClick={() => void runProbes()}>Run status check</button>
+          </section>
+        )}
+
+        {tab === "notes" && (
+          <section className="pane">
+            <h2 className="section-title">Private notes</h2>
+            <p className="fine">Stored only on this device via secure Preferences. Not synced to TalkToAI servers.</p>
+            <textarea
+              className="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Meeting notes, account reminders, ideas…"
+              rows={14}
+            />
+            <div className="row-btns">
+              <button type="button" className="ghost" onClick={async () => { await copyText(notes); showToast("Notes copied"); }}>Copy</button>
+              <button type="button" className="ghost" onClick={() => { setNotes(""); showToast("Notes cleared"); }}>Clear</button>
+            </div>
+          </section>
+        )}
+
+        {tab === "more" && (
+          <section className="pane">
+            <h2 className="section-title">Settings</h2>
+            <div className="settings-card">
+              <label className="setting-row">
+                <span>Open workspaces in</span>
+                <select value={openMode} onChange={(e) => setOpenMode(e.target.value as OpenMode)}>
+                  <option value="embed">In-app embed (web)</option>
+                  <option value="sheet">System browser sheet</option>
+                </select>
+              </label>
+              <p className="fine">Android/iOS native always prefers the secure browser sheet so logins work.</p>
+            </div>
+
+            <div className="settings-card">
+              <p><strong>Version</strong> {APP_VERSION} (build {APP_BUILD})</p>
+              <p className="fine">{platformLabel} · Capacitor {Capacitor.isNativePlatform() ? "native" : "PWA"}</p>
+              <button type="button" className="link-wide" onClick={() => void openUrl(SOURCE_URL)}>Mobile source on GitHub</button>
+              <button type="button" className="link-wide" onClick={() => void openUrl(DESKTOP_SOURCE)}>Desktop source on GitHub</button>
+              <button type="button" className="link-wide" onClick={() => void openUrl("https://talktoai.org/ZeroOne/privacy-mobile")}>Privacy</button>
+              <button type="button" className="link-wide" onClick={() => void openUrl(INSTALL_HUB)}>Install hub + QR</button>
+            </div>
+
+            <div className="settings-card danger-zone">
+              <strong>Reset local data</strong>
+              <p className="fine">Clears favorites, recents, notes, onboarding flag on this device only.</p>
+              <button
+                type="button"
+                className="ghost"
+                onClick={async () => {
+                  await Preferences.clear();
+                  setFavorites(["openzero", "zerothink", "zmail", "callchat"]);
+                  setRecent([]);
+                  setNotes("");
+                  setShowOnboard(true);
+                  showToast("Local data reset");
+                }}
+              >
+                Reset this device
+              </button>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <nav className="tabbar five" aria-label="Main">
+        {([
+          ["home", "Home"],
+          ["apps", "Apps"],
+          ["tools", "Tools"],
+          ["notes", "Notes"],
+          ["more", "More"],
+        ] as const).map(([id, label]) => (
+          <button key={id} type="button" className={tab === id ? "active" : ""} onClick={() => { void tap(); setTab(id); }}>
+            <span>{label === "Home" ? "Ø" : label.slice(0, 1)}</span>
+            <small>{label}</small>
+          </button>
+        ))}
+      </nav>
+
+      {assistantOpen && (
+        <div className="sheet-backdrop" onClick={() => setAssistantOpen(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Assistant">
+            <header className="sheet-head">
+              <strong>ZERO ONE Assistant</strong>
+              <button type="button" className="ghost" onClick={() => setAssistantOpen(false)}>Close</button>
+            </header>
+            <p className="fine">Straight answers. For deep AI chat, open OpenZero or ZeroThink.</p>
+            <div className="faq-list">
+              {ASSISTANT_FAQ.map((item) => (
+                <button
+                  key={item.q}
+                  type="button"
+                  className={`faq ${assistantQ === item.q ? "open" : ""}`}
+                  onClick={() => setAssistantQ(assistantQ === item.q ? null : item.q)}
+                >
+                  <strong>{item.q}</strong>
+                  {assistantQ === item.q && (
+                    <>
+                      <span>{item.a}</span>
+                      {item.link && (
+                        <em className="linkish" onClick={(e) => { e.stopPropagation(); void openUrl(item.link!); }}>Open related page →</em>
+                      )}
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="row-btns">
+              <button type="button" className="primary" onClick={() => void openApp("openzero")}>Open OpenZero</button>
+              <button type="button" className="ghost" onClick={() => void openApp("zerothink")}>Open ZeroThink</button>
+            </div>
+          </div>
+        </div>
       )}
+
+      {checklistOpen && (
+        <div className="sheet-backdrop" onClick={() => setChecklistOpen(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog">
+            <header className="sheet-head">
+              <strong>Security checklist</strong>
+              <button type="button" className="ghost" onClick={() => setChecklistOpen(false)}>Close</button>
+            </header>
+            <ul className="check-list">
+              {SECURITY_CHECKLIST.map((line) => <li key={line}>{line}</li>)}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }
