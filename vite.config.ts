@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "icons/*.png", "offline.html"],
+      includeAssets: ["favicon.svg", "logo.png", "icons/*.png", "offline.html"],
       manifest: {
         name: "ZERO ONE",
         short_name: "ZERO ONE",

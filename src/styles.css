@@ -108,6 +108,25 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   flex: 0 0 auto;
 }
 .mark.sm { width: 42px; height: 42px; font-size: 20px; border-radius: 13px; }
+.brand-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 18px rgba(169, 112, 255, 0.35));
+}
+.brand-logo.lg { width: 72px; height: 72px; margin: 0 auto 4px; }
+.modal-card.onboard .brand-logo { display: block; }
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.topbar-brand .brand-logo {
+  width: 44px;
+  height: 44px;
+}
 
 .hero {
   display: flex;

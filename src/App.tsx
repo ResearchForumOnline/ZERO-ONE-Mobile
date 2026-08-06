@@ -42,7 +42,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ob-title">
       <div className="modal-card onboard">
-        <span className="mark">Ø</span>
+        <img className="brand-logo lg" src="./logo.png" alt="ZERO ONE" width={72} height={72} />
         <p className="eyebrow">ZERO ONE · {APP_VERSION}</p>
         <h1 id="ob-title">A proper command center for the TalkToAI stack.</h1>
         <div className="feature-grid">
@@ -225,7 +225,7 @@ function AppShell() {
   if (!state.ready) {
     return (
       <div className="boot">
-        <span className="mark">Ø</span>
+        <img className="brand-logo lg" src="./logo.png" alt="ZERO ONE" width={72} height={72} />
         <strong>Loading ZERO ONE…</strong>
       </div>
     );
@@ -271,10 +271,13 @@ function AppShell() {
       )}
 
       <header className="topbar">
-        <div>
-          <p className="eyebrow">ZERO ONE · {platformLabel()}</p>
-          <h1>Command center</h1>
-          <p className="subline">{releaseLine || `v${APP_VERSION}`}</p>
+        <div className="topbar-brand">
+          <img className="brand-logo" src="./logo.png" alt="ZERO ONE" width={48} height={48} />
+          <div>
+            <p className="eyebrow">ZERO ONE · {platformLabel()}</p>
+            <h1>Command center</h1>
+            <p className="subline">{releaseLine || `v${APP_VERSION}`}</p>
+          </div>
         </div>
         <button
           type="button"
@@ -292,7 +295,7 @@ function AppShell() {
         {state.tab === "home" && (
           <section className="pane" aria-label="Home">
             <div className="hero">
-              <span className="mark sm">Ø</span>
+              <img className="brand-logo" src="./logo.png" alt="" width={48} height={48} />
               <div>
                 <strong>Your TalkToAI stack, properly organized</strong>
                 <p>

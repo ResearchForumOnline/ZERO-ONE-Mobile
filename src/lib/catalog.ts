@@ -1,7 +1,7 @@
 import type { AppItem, FaqItem, ToolItem } from "./types";
 
-export const APP_VERSION = "0.3.0";
-export const APP_BUILD = 5;
+export const APP_VERSION = "0.3.1";
+export const APP_BUILD = 6;
 
 export const CORE_APPS: AppItem[] = [
   {

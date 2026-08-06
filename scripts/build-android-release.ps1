@@ -28,9 +28,13 @@ Push-Location android
 .\gradlew.bat clean bundleRelease assembleRelease --no-daemon
 Pop-Location
 
+$pkg = Get-Content (Join-Path $root "package.json") -Raw | ConvertFrom-Json
+$ver = $pkg.version
 $out = Join-Path $root "release-mobile"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-Copy-Item "android\app\build\outputs\apk\release\app-release.apk" (Join-Path $out "ZERO-ONE-0.1.1-android-release.apk") -Force
-Copy-Item "android\app\build\outputs\bundle\release\app-release.aab" (Join-Path $out "ZERO-ONE-0.1.1-android-release.aab") -Force
+Copy-Item "android\app\build\outputs\apk\release\app-release.apk" (Join-Path $out "ZERO-ONE-$ver-android-release.apk") -Force
+Copy-Item "android\app\build\outputs\bundle\release\app-release.aab" (Join-Path $out "ZERO-ONE-$ver-android-release.aab") -Force
+Copy-Item "android\app\build\outputs\apk\release\app-release.apk" (Join-Path $out "ZERO-ONE-android-latest.apk") -Force
+Get-FileHash (Join-Path $out "ZERO-ONE-$ver-android-release.apk") -Algorithm SHA256 | Format-List
 Get-ChildItem $out | Format-Table Name, Length
-Write-Host "Done. Upload the .aab to Google Play Console." -ForegroundColor Green
+Write-Host "Done. ZERO ONE $ver signed APK/AAB ready. Upload the .aab to Google Play Console." -ForegroundColor Green
