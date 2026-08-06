@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "icons/*.png"],
+      includeAssets: ["favicon.svg", "icons/*.png", "offline.html"],
       manifest: {
         name: "ZERO ONE",
         short_name: "ZERO ONE",
@@ -29,6 +29,21 @@ export default defineConfig({
       workbox: {
         navigateFallback: "index.html",
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webp,woff2}"],
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === "navigate",
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "zero-one-pages",
+              networkTimeoutSeconds: 4,
+              plugins: [
+                {
+                  handlerDidError: async () => Response.redirect("./offline.html", 302),
+                },
+              ],
+            },
+          },
+        ],
       },
     }),
   ],
