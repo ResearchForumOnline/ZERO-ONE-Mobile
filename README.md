@@ -6,7 +6,17 @@ Private mobile command center for the TalkToAI stack — **OpenZero**, **ZeroThi
 - a **Capacitor Android** app (`org.talktoai.zeroone`) with GitHub Actions APK builds
 - a **Capacitor iOS** app (same app id) — open in Xcode on a Mac, set signing, archive for TestFlight
 
-**Current mobile version: 0.1.1**
+**Current mobile version: 0.1.1** (versionCode 3)
+
+| Artifact | Where |
+|----------|--------|
+| PWA | https://talktoai.org/ZeroOne/app/ |
+| Signed APK | https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.apk |
+| Play AAB | https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.aab |
+| Privacy | https://talktoai.org/ZeroOne/privacy-mobile.html |
+| Store guides | `store/PLAY_STORE.md`, `store/APP_STORE.md`
+
+**Upload keystore** is only on the build machine and GitHub Actions secrets — never in git.
 
 Desktop installers (stay signed-in, ZSEC) remain at [talktoai.org/ZeroOne](https://talktoai.org/ZeroOne/).
 
