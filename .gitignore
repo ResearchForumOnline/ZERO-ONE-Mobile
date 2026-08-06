@@ -10,6 +10,9 @@ android/.idea
 android/app/build
 android/build
 android/local.properties
+android/keystore.properties
+android/app/*.jks
+android/app/*.keystore
 android/captures
 android/app/src/main/assets/public
 android/app/src/main/assets/capacitor.config.json
@@ -17,5 +20,12 @@ android/app/src/main/assets/capacitor.plugins.json
 ios/App/Pods
 ios/App/build
 ios/App/App/public
+ios/App/App.xcworkspace/xcuserdata
+ios/App/App.xcodeproj/xcuserdata
 *.log
 .capacitor
+*.apk
+*.aab
+secrets/
+.env
+.env.*

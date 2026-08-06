@@ -15,6 +15,7 @@
     "cap:android": "npm run cap:sync && npx cap open android",
     "cap:ios": "npm run cap:sync && npx cap open ios",
     "android:debug": "npm run cap:sync && cd android && .\\gradlew.bat assembleDebug",
+    "android:release": "pwsh -NoProfile -File scripts/build-android-release.ps1",
     "assets:icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {

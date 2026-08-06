@@ -1,0 +1,4 @@
+app_identifier("org.talktoai.zeroone")
+# apple_id("you@example.com")  # set on Mac
+# itc_team_id("")
+# team_id("")  # 10-character Apple Team ID

@@ -1,0 +1,39 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Build and upload to TestFlight (run on macOS with Xcode + API key)"
+  lane :beta do
+    setup_ci if ENV["CI"]
+    increment_build_number(xcodeproj: "App.xcodeproj")
+    build_app(
+      workspace: "App.xcworkspace",
+      scheme: "App",
+      export_method: "app-store",
+      output_directory: "./build",
+      output_name: "ZERO-ONE.ipa",
+    )
+    api_key = app_store_connect_api_key(
+      key_id: ENV["ASC_KEY_ID"],
+      issuer_id: ENV["ASC_ISSUER_ID"],
+      key_filepath: ENV["ASC_KEY_PATH"],
+      duration: 1200,
+      in_house: false,
+    ) if ENV["ASC_KEY_ID"]
+    upload_to_testflight(
+      api_key: api_key,
+      skip_waiting_for_build_processing: true,
+      changelog: "ZERO ONE Mobile — workspaces, install tips, CallChat permissions.",
+    )
+  end
+
+  desc "Build IPA only (no upload)"
+  lane :build do
+    build_app(
+      workspace: "App.xcworkspace",
+      scheme: "App",
+      export_method: "app-store",
+      output_directory: "./build",
+      output_name: "ZERO-ONE.ipa",
+    )
+  end
+end

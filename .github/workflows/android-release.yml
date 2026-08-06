@@ -1,0 +1,71 @@
+name: android-release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-signed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - name: Decode upload keystore (optional secrets)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/upload.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=${{ github.workspace }}/android/app/upload.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Assemble release (signed if secrets present, else unsigned release)
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zero-one-android-release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+      - name: Attach to GitHub release tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n1)
+          AAB=$(ls android/app/build/outputs/bundle/release/*.aab | head -n1 || true)
+          cp "$APK" "ZERO-ONE-${VER}-android-release.apk"
+          FILES=("ZERO-ONE-${VER}-android-release.apk")
+          if [ -n "$AAB" ]; then
+            cp "$AAB" "ZERO-ONE-${VER}-android-release.aab"
+            FILES+=("ZERO-ONE-${VER}-android-release.aab")
+          fi
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            && gh release upload "$GITHUB_REF_NAME" "${FILES[@]}" --clobber \
+            || gh release create "$GITHUB_REF_NAME" "${FILES[@]}" \
+              --title "ZERO ONE Mobile ${VER}" \
+              --notes "Android release build. Play upload: use the .aab when signed with upload keystore secrets."
