@@ -1,0 +1,53 @@
+# ZERO ONE Mobile
+
+Private mobile command center for the TalkToAI stack — **OpenZero**, **ZeroThink**, **ZMail**, and **CallChat** — as:
+
+- an **installable PWA** (Home Screen on iOS/Android browsers)
+- a **Capacitor Android** app (`org.talktoai.zeroone`)
+- a **Capacitor iOS** app (same app id)
+
+Desktop installers remain at [talktoai.org/ZeroOne](https://talktoai.org/ZeroOne/).
+
+## Quick start
+
+```bash
+npm install
+npm run dev
+```
+
+## Build web / PWA
+
+```bash
+npm run build
+```
+
+Output is `dist/` — deploy to `https://talktoai.org/ZeroOne/app/` (or any HTTPS host).
+
+## Native shells
+
+```bash
+npm run cap:sync
+npx cap add android   # once
+npx cap add ios       # once, on macOS
+npx cap open android
+npx cap open ios
+```
+
+### Android CI
+
+GitHub Actions workflow `.github/workflows/android.yml` builds a debug APK on tags `v*`.
+
+### iOS
+
+Requires Xcode on macOS. Open the `ios` project after `cap sync`, set signing team, archive for TestFlight / App Store.
+
+## Security notes
+
+- Remote workspaces load over HTTPS only.
+- Some sites may refuse iframes; the UI offers **Browser** (system browser / Capacitor Browser) as fallback.
+- Camera and microphone are only requested when CallChat needs them.
+- Desktop **ZSEC Shield** folder scanning is not part of the mobile shell.
+
+## License
+
+Apache-2.0 · QUANTUMENCRYPTION1 LTD

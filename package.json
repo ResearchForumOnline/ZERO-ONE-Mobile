@@ -1,0 +1,42 @@
+{
+  "name": "zero-one-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ZERO ONE mobile command center for Android and iOS — OpenZero, ZeroThink, ZMail, CallChat.",
+  "author": "QUANTUMENCRYPTION1 LTD",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "check": "npm run build",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:android": "npm run cap:sync && npx cap open android",
+    "cap:ios": "npm run cap:sync && npx cap open ios",
+    "android:debug": "npm run cap:sync && cd android && .\\gradlew.bat assembleDebug",
+    "assets:icons": "node scripts/generate-icons.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.4.3",
+    "@capacitor/app": "7.1.0",
+    "@capacitor/browser": "7.0.2",
+    "@capacitor/core": "7.4.3",
+    "@capacitor/haptics": "7.0.2",
+    "@capacitor/ios": "7.4.3",
+    "@capacitor/preferences": "7.0.2",
+    "@capacitor/splash-screen": "7.0.3",
+    "@capacitor/status-bar": "7.0.3",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3",
+    "@types/react": "19.1.12",
+    "@types/react-dom": "19.1.9",
+    "@vitejs/plugin-react": "5.0.2",
+    "typescript": "5.9.2",
+    "vite": "7.1.3",
+    "vite-plugin-pwa": "1.0.3"
+  }
+}

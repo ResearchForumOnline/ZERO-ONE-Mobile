@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ZERO ONE</string>
+    <string name="title_activity_main">ZERO ONE</string>
+    <string name="package_name">org.talktoai.zeroone</string>
+    <string name="custom_url_scheme">org.talktoai.zeroone</string>
+</resources>
