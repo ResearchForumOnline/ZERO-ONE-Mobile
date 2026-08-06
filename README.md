@@ -2,11 +2,13 @@
 
 Private mobile command center for the TalkToAI stack — **OpenZero**, **ZeroThink**, **ZMail**, and **CallChat** — as:
 
-- an **installable PWA** (Home Screen on iOS/Android browsers)
-- a **Capacitor Android** app (`org.talktoai.zeroone`)
-- a **Capacitor iOS** app (same app id)
+- an **installable PWA** (Home Screen on iOS/Android browsers) → [talktoai.org/ZeroOne/app](https://talktoai.org/ZeroOne/app/)
+- a **Capacitor Android** app (`org.talktoai.zeroone`) with GitHub Actions APK builds
+- a **Capacitor iOS** app (same app id) — open in Xcode on a Mac, set signing, archive for TestFlight
 
-Desktop installers remain at [talktoai.org/ZeroOne](https://talktoai.org/ZeroOne/).
+**Current mobile version: 0.1.1**
+
+Desktop installers (stay signed-in, ZSEC) remain at [talktoai.org/ZeroOne](https://talktoai.org/ZeroOne/).
 
 ## Quick start
 
