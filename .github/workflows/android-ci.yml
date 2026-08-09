@@ -105,6 +105,14 @@ jobs:
           echo "HAS_KEYSTORE=1" >> "$GITHUB_ENV"
           echo "Keystore written for signed release"
 
+      - name: Require signing for tagged public releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if [ "${HAS_KEYSTORE:-0}" != "1" ]; then
+            echo "A tagged public release must be signed with the configured upload keystore." >&2
+            exit 1
+          fi
+
       - name: Install JS deps
         run: npm ci
 
@@ -140,15 +148,21 @@ jobs:
           AAB=$(ls android/app/build/outputs/bundle/release/*.aab | head -n1)
           cp "$APK" "ZERO-ONE-${VER}-android-release.apk"
           cp "$AAB" "ZERO-ONE-${VER}-android-release.aab"
+          sha256sum \
+            "ZERO-ONE-${VER}-android-release.apk" \
+            "ZERO-ONE-${VER}-android-release.aab" \
+            > "SHA256SUMS-mobile-${VER}.txt"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" \
               "ZERO-ONE-${VER}-android-release.apk" \
               "ZERO-ONE-${VER}-android-release.aab" \
+              "SHA256SUMS-mobile-${VER}.txt" \
               --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
               "ZERO-ONE-${VER}-android-release.apk" \
               "ZERO-ONE-${VER}-android-release.aab" \
+              "SHA256SUMS-mobile-${VER}.txt" \
               --title "ZERO ONE Mobile ${VER}" \
               --notes "Android release APK + Play AAB. PWA: https://talktoai.org/ZeroOne/app/ · Install hub: https://talktoai.org/ZeroOne/install/"
           fi

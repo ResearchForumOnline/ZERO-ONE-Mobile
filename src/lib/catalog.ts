@@ -1,7 +1,7 @@
 import type { AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
 
-export const APP_VERSION = "0.4.0";
-export const APP_BUILD = 7;
+export const APP_VERSION = "0.4.1";
+export const APP_BUILD = 8;
 
 /** Always points at the latest signed sideload package on the CDN. */
 export const LATEST_APK_URL = "https://talktoai.org/ZeroOne/ZERO-ONE-android-latest.apk";
@@ -277,6 +277,14 @@ export const TOOLS: ToolItem[] = [
     accent: "#38bdf8",
   },
   {
+    id: "tab-pilot",
+    name: "Tab Pilot for Chrome / Brave",
+    description: "Install the official OpenZero extension for consent-controlled work in one approved desktop-browser tab.",
+    action: "open",
+    url: "https://chromewebstore.google.com/detail/openzero-tab-pilot/cgaalobjjknalamgchppccbocnhonhbf",
+    accent: "#16e8d5",
+  },
+  {
     id: "apk",
     name: "Download Android APK",
     description: "Latest signed package for sideload install (not from Play Store).",
@@ -313,7 +321,7 @@ export const ASSISTANT_FAQ: FaqItem[] = [
   },
   {
     q: "How do I stay signed in?",
-    a: "On the phone, each site keeps normal browser cookies. On desktop ZERO ONE 0.6.3+, ZeroThink cookies and encrypted ZMail logins survive restarts.",
+    a: "On the phone, each site follows its normal browser-cookie policy. On desktop ZERO ONE 0.6.4+, persistent workspaces keep server-issued sessions attached; optional saved-login help is available only when your operating system provides secure credential storage.",
     link: "https://talktoai.org/ZeroOne/#desktop",
     tags: ["login", "desktop"],
   },
@@ -345,6 +353,12 @@ export const ASSISTANT_FAQ: FaqItem[] = [
     a: "Use the install hub or the downloads page. Prefer the GitHub release EXE and expect a SmartScreen warning until Authenticode signing is purchased.",
     link: "https://talktoai.org/ZeroOne/#desktop",
     tags: ["windows", "desktop"],
+  },
+  {
+    q: "How does OpenZero Tab Pilot connect?",
+    a: "On a Windows, Mac, or Linux computer, install Tab Pilot from the Chrome Web Store in Chrome or Brave. Keep OpenZero running at the loopback address shown in ZERO ONE, then choose the one-click local connection in the extension. Every browser tab still requires your explicit grant.",
+    link: "https://chromewebstore.google.com/detail/openzero-tab-pilot/cgaalobjjknalamgchppccbocnhonhbf",
+    tags: ["openzero", "extension", "brave", "chrome", "browser"],
   },
   {
     q: "Can I open my own HTTPS links?",
@@ -384,11 +398,21 @@ export const GETTING_STARTED = [
   },
   {
     title: "Desktop for long sessions",
-    body: "For all-day work, install the desktop app — stay signed in and ZSEC live there.",
+    body: "For all-day work, install the desktop app — workspaces stay open between tabs, and ZSEC offers explicit on-demand folder scans.",
   },
 ];
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "0.4.1",
+    date: "2026-08-09",
+    highlights: [
+      "Official OpenZero Tab Pilot install and connection guidance",
+      "Current desktop 0.6.4 and mobile 0.4.1 download metadata",
+      "Capacitor, Vite, and test-tool security updates",
+      "Repaired store kits and release links",
+    ],
+  },
   {
     version: "0.4.0",
     date: "2026-08-06",
