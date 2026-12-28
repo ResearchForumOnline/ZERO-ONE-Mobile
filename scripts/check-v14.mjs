@@ -23,6 +23,7 @@ for (const [raw, expected] of reference.entries()) {
 console.log("ZMath agrees on all 32 primary words, all 16,384 recovery results and the signed dot product.");
 if (verifyHost) {
   execFileSync(process.execPath, ["scripts/search-table.mjs", "--check", compiler], { stdio: "inherit" });
+  execFileSync(process.execPath, ["scripts/navigation-table.mjs", "--check", compiler], { stdio: "inherit" });
   const dir = mkdtempSync(join(tmpdir(), "zero-one-zmath-"));
   try {
     const output = join(dir, "inspect.mjs");

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { backAction, bindDeviceBack, checkSummary, sharedCheck } from "./lib/navigation";
 import { App as CapApp } from "@capacitor/app";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -152,77 +153,68 @@ function AppShell() {
     })();
   }, []);
 
-  // Escape closes sheets
+  // One committed state snapshot for both selectors. Re-rendering notes
+  // or toggling a dialog must not create another native subscription.
+  const lastBack = useRef(-Infinity);
+  const onBack = useRef<(hardware: boolean, history: boolean) => void>(() => {});
+  useLayoutEffect(() => {
+    onBack.current = (hardware, history) => {
+      const now = performance.now();
+      const action = backAction({
+        workspace: !!activeAppId,
+        reset: confirmReset,
+        bookmarks: bookmarksOpen,
+        guide: gettingStartedOpen,
+        checklist: checklistOpen,
+        help: assistantOpen,
+        news: !state.showOnboard && (state.showWhatsNew || whatsNewForced),
+      }, {
+        hardware, history, home: state.tab === "home", ready: state.ready,
+        note: state.noteStatus, elapsedMs: now - lastBack.current,
+      });
+      if (hardware) lastBack.current = now;
+      switch (action) {
+        case "workspace": setActiveAppId(null); break;
+        case "reset": setConfirmReset(false); break;
+        case "bookmarks": setBookmarksOpen(false); break;
+        case "guide": setGettingStartedOpen(false); break;
+        case "checklist": setChecklistOpen(false); break;
+        case "help": setAssistantOpen(false); break;
+        case "news":
+          void state.dismissWhatsNew();
+          setWhatsNewForced(false);
+          break;
+        case "home": state.setTab("home"); break;
+        case "saving": showToast("Saving your note. Wait a moment before closing."); break;
+        case "recover-note":
+          state.setTab("notes");
+          showToast("Your note could not be saved. Keep a copy before closing.");
+          break;
+        case "exit":
+          // Recheck host authority before allowing a native exit.
+          if (hardware && !history && isNative()) void CapApp.exitApp();
+          break;
+        case "stay": break;
+      }
+    };
+  });
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setAssistantOpen(false);
-      setChecklistOpen(false);
-      setBookmarksOpen(false);
-      setGettingStartedOpen(false);
-      setWhatsNewForced(false);
-      setConfirmReset(false);
-      if (activeAppId) setActiveAppId(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.repeat && !event.defaultPrevented && !event.isComposing) {
+        onBack.current(false, false);
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [activeAppId]);
-
-  useEffect(() => {
-    if (!isNative()) return;
-    let handle: { remove: () => Promise<void> } | undefined;
-    void CapApp.addListener("backButton", ({ canGoBack }) => {
-      if (activeAppId) {
-        setActiveAppId(null);
-        return;
-      }
-      if (confirmReset) {
-        setConfirmReset(false);
-        return;
-      }
-      if (assistantOpen) {
-        setAssistantOpen(false);
-        return;
-      }
-      if (checklistOpen) {
-        setChecklistOpen(false);
-        return;
-      }
-      if (bookmarksOpen) {
-        setBookmarksOpen(false);
-        return;
-      }
-      if (gettingStartedOpen) {
-        setGettingStartedOpen(false);
-        return;
-      }
-      if (whatsNewForced || state.showWhatsNew) {
-        void state.dismissWhatsNew();
-        setWhatsNewForced(false);
-        return;
-      }
-      if (state.tab !== "home") {
-        state.setTab("home");
-        return;
-      }
-      if (!canGoBack) void CapApp.exitApp();
-    }).then((listener) => {
-      handle = listener;
-    });
+    const remove = isNative() ? bindDeviceBack(
+      (listener) => CapApp.addListener("backButton", listener),
+      (history) => onBack.current(true, history),
+    ) : undefined;
     return () => {
-      void handle?.remove();
+      window.removeEventListener("keydown", onKey);
+      remove?.();
     };
-  }, [
-    activeAppId,
-    assistantOpen,
-    checklistOpen,
-    bookmarksOpen,
-    gettingStartedOpen,
-    whatsNewForced,
-    confirmReset,
-    state,
-  ]);
-
+  }, []);
 
   const filteredApps = useMemo(() => searchApps(query, category), [query, category]);
   const filteredFaq = useMemo(() => searchHelp(assistantFilter), [assistantFilter]);
@@ -240,10 +232,11 @@ function AppShell() {
     [state],
   );
 
-  const runProbes = useCallback(async () => {
+  const runProbes = useMemo(() => sharedCheck(async () => {
     await lightTap();
     const next: Record<string, ProbeResult> = {};
     for (const app of CORE_APPS) next[app.id] = { state: "checking" };
+    setProbeRanAt(null);
     setProbes(next);
     await Promise.all(
       CORE_APPS.map(async (app) => {
@@ -260,7 +253,7 @@ function AppShell() {
     );
     setProbeRanAt(new Date().toISOString());
     showToast("Service check finished");
-  }, [showToast]);
+  }), [showToast]);
 
 
   const runTool = useCallback(
@@ -313,18 +306,9 @@ function AppShell() {
     [runProbes, showToast, state],
   );
 
-  const statusSummary = useMemo(() => {
-    const values = CORE_APPS.map((a) => probes[a.id]?.state);
-    if (values.some((v) => v === "checking")) return { label: "Checking services…", tone: "checking" as const };
-    if (values.every((v) => !v || v === "idle")) return { label: "Services not checked yet", tone: "idle" as const };
-    const bad = values.filter((v) => v === "unreachable").length;
-    const good = values.filter((v) => v === "reachable").length;
-    if (bad === 0 && good > 0)
-      return { label: `All ${good} core services reachable`, tone: "ok" as const };
-    if (good === 0 && bad > 0)
-      return { label: "Core services unreachable — check network", tone: "bad" as const };
-    return { label: `${good} reachable · ${bad} unreachable`, tone: "mixed" as const };
-  }, [probes]);
+  const statusSummary = useMemo(
+    () => checkSummary(CORE_APPS.map(app => probes[app.id]?.state)), [probes],
+  );
 
   const closeWorkspace = useCallback(() => setActiveAppId(null), []);
   const activeApp = activeAppId ? appById(activeAppId) : null;
@@ -436,13 +420,13 @@ function AppShell() {
                 <strong>{statusSummary.label}</strong>
                 {probeRanAt && <span className="muted"> · {formatWhen(probeRanAt)}</span>}
               </div>
-              <button type="button" className="btn ghost compact" onClick={() => void runProbes()}>
+              <button type="button" className="btn ghost compact" disabled={statusSummary.tone === "checking"} onClick={() => void runProbes()}>
                 Check now
               </button>
             </div>
 
             <div className="quick-actions" role="group" aria-label="Quick actions">
-              <button type="button" onClick={() => void runProbes()}>
+              <button type="button" disabled={statusSummary.tone === "checking"} onClick={() => void runProbes()}>
                 Check services
               </button>
               <button type="button" onClick={() => void runTool("share")}>
@@ -654,7 +638,7 @@ function AppShell() {
                 );
               })}
             </div>
-            <button type="button" className="btn primary block" onClick={() => void runProbes()}>
+            <button type="button" className="btn primary block" disabled={statusSummary.tone === "checking"} onClick={() => void runProbes()}>
               Run service check
             </button>
           </section>

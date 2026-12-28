@@ -1,8 +1,8 @@
 import type { AppCategory, AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
 import { rankSearch } from "./search";
 
-export const APP_VERSION = "0.7.0";
-export const APP_BUILD = 12;
+export const APP_VERSION = "0.8.0";
+export const APP_BUILD = 13;
 
 export const MOBILE_RELEASE = "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest";
 
@@ -370,6 +370,15 @@ export const GETTING_STARTED = [
 ];
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "0.8.0",
+    date: "2026-12-28",
+    highlights: [
+      "Back and Escape close one layer at a time. A rapid second Back press no longer exits the app.",
+      "If a note is still saving or needs attention, Back keeps it open for recovery.",
+      "Repeated taps on Check services now share one check and wait for all results.",
+    ],
+  },
   {
     version: "0.7.0",
     date: "2026-12-28",

@@ -1,0 +1,49 @@
+# Hardware Back and keyboard Escape share the same visible-layer order.
+# Reduce the machine to two tiny tables for WebViews without BigInt.
+# Each bit means a visible surface. Lower bits are closer to the user.
+# 1 workspace, 2 reset, 3 bookmarks, 4 guide, 5 checklist, 6 help, 7 changes.
+fn dismiss(mask: i64) -> i64:
+    assert(mask >= 0 and mask < 128)
+    for index in range(7):
+        if (mask & (1 << index)) != 0:
+            return index + 1
+    return 0
+
+# Only after all visible layers have been handled. No action can reset
+# device data or accept onboarding. Escape cannot request native exit.
+# Flags: 1 hardware, 2 ready, 4 home tab, 8 history, 16 pending note,
+# 32 note write error, 64 rapid second press.
+fn leave(flags: i64) -> i64:
+    assert(flags >= 0 and flags < 128)
+    if (flags & 3) != 3:
+        return 0
+    if (flags & 4) == 0:
+        return 8
+    if (flags & 8) != 0 or (flags & 64) != 0:
+        return 0
+    if (flags & 32) != 0:
+        return 10
+    if (flags & 16) != 0:
+        return 9
+    return 11
+
+# The first press may just have returned home or dismissed a sheet.
+fn exit_delay_ms() -> i64:
+    return 400
+
+# Network check summary. Bits flag any pending, untested, successful or
+# unsuccessful service. Never say that all are reachable on a partial batch.
+# Codes: idle, checking, reachable, unreachable, mixed, incomplete.
+fn probe_status(mask: i64) -> i64:
+    assert(mask >= 0 and mask < 16)
+    if (mask & 1) != 0:
+        return 1
+    if (mask & 12) == 0:
+        return 0
+    if (mask & 2) != 0:
+        return 5
+    if (mask & 12) == 12:
+        return 4
+    if (mask & 4) != 0:
+        return 2
+    return 3

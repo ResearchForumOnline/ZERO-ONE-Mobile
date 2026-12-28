@@ -30,3 +30,22 @@ This checks the generated search table and integer module, every possible 14-bit
 To regenerate the inspector, use an unused output name, review the result and replace the bundled file in src. Run the full check again.
 
     zmath emit-host zmath/inspect.zm -o inspect.mjs
+
+## Android Back and Escape
+
+[The navigation program](navigation.zm) selects the first visible layer to dismiss. Android Back can return to Home before requesting an exit. Exit requires a ready app, no remaining layer, explicit confirmation from Android that there is no history, no recent Back press within 400 ms and no pending or failed note save. Pressing Escape can dismiss a layer. It never requests an exit or approves a reset.
+
+The app uses one live Capacitor subscription. If registration completes after the screen has gone away, the old callback stays inactive and the registration is removed. A pending save asks you to wait. A failed one brings you back to the note so you can keep a copy.
+
+The compiler evaluates two full sets of 128 states for the bundled [lookup tables](../src/lib/navigation-table.ts). The native callback can use this result immediately, including in WebViews without BigInt. React updates the screen and Capacitor owns native actions. The tests check 16,384 combined states and delayed listener cleanup. They simulate the Android bridge and do not require a connected phone.
+
+From the repository root with Node 24, project dependencies and ZMath Code 0.1.12, run
+
+    node scripts/navigation-table.mjs --check zmath
+    node node_modules/vitest/vitest.mjs run src/lib/navigation.test.ts
+
+After a policy edit, use `node scripts/navigation-table.mjs --write zmath` and repeat the checks. The full `node scripts/check-v14.mjs --host zmath` also checks these tables.
+
+### Service checks
+
+The same program maps 16 combinations of pending, unknown, reachable and unreachable results to a summary. A partial batch cannot report that all services are reachable. Repeated button presses share a single active batch. Only an explicit check contacts the existing list of services. Tests use local promises without making network requests.
