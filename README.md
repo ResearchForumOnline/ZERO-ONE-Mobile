@@ -10,15 +10,15 @@ Available as:
 - **Capacitor Android** app (`org.talktoai.zeroone`) with signed APK / AAB releases
 - **Capacitor iOS** project — open in Xcode on a Mac for TestFlight / App Store signing
 
-**Current source version 0.6.0** (build 11). See the [candidate notes](release-mobile/RELEASE-NOTES-0.6.0.md).
+**[Android 0.6.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.6.0)** (build 11) · [Download the signed APK](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk) · [SHA-256 checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/SHA256SUMS-mobile-0.6.0.txt) · [Release notes](release-mobile/RELEASE-NOTES-0.6.0.md)
 
 Open **Tools** to inspect a V14 word offline. Try the signed dot product with inputs 3 and −4 and weights −5 and 2. The result is −23. Choose any binary word to inspect it.
 
-Mobile and Desktop 8.7.0 use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Mobile and the Desktop 8.7.0 source use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Developers can regenerate the module with ZMath Code 0.1.10 using `zmath emit-host zmath/inspect.zm -o src/inspect.mjs`. To compare all 16,384 recovery decisions with the external compiler, put `zmath` 0.1.9 or later on PATH and run `node scripts/check-v14.mjs` with Node 24.
+Developers can regenerate the module with [ZMath Code 0.1.11](https://github.com/ResearchForumOnline/ZMath-Code/releases/tag/v0.1.11) using `zmath emit-host zmath/inspect.zm -o src/inspect.mjs`. To compare all 16,384 recovery decisions with the external compiler, put `zmath` 0.1.9 or later on PATH and run `node scripts/check-v14.mjs` with Node 24.
 
-Use `node scripts/check-v14.mjs --host /path/to/zmath` with version 0.1.10 to compare the bundled module with a fresh build as well.
+Use `node scripts/check-v14.mjs --host /path/to/zmath` with version 0.1.11 to compare the bundled module with a fresh build as well.
 
 | Artifact | Where |
 |----------|--------|

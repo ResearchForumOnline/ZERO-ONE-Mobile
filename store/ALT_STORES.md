@@ -1,7 +1,7 @@
 # ZERO ONE Mobile — alternate / free distribution channels
 
 **Package:** `org.talktoai.zeroone`  
-**Version:** 0.1.1 (versionCode 3)  
+**GitHub release:** [0.6.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.6.0) (versionCode 11)<br>
 **License:** Apache-2.0  
 **Source:** https://github.com/ResearchForumOnline/ZERO-ONE-Mobile
 
@@ -9,23 +9,17 @@ This guide lists easy, free or low-friction ways to ship the Android app **outsi
 
 ---
 
-## Current public artifacts (0.1.1)
+## Current public artifacts (0.6.0)
 
 | Channel | URL / path |
 |---------|------------|
 | **PWA** (install from browser) | https://talktoai.org/ZeroOne/app/ |
-| **Signed APK** (upload keystore) | https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.apk |
-| **AAB** (Play upload) | https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.aab |
+| **Signed APK** (upload keystore) | https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk |
+| **AAB** (Play upload) | https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.aab |
 | **Privacy** | https://talktoai.org/ZeroOne/privacy-mobile.html |
 | **Local release copies** | `release-mobile/` (gitignored binaries; rebuild with `npm run android:release`) |
 
-Verify download integrity after publish:
-
-```bash
-node scripts/verify-release-hashes.mjs
-# or point at downloaded files:
-node scripts/verify-release-hashes.mjs path/to/ZERO-ONE-0.1.1-android-release.apk
-```
+Compare the SHA-256 digest of your download with the matching filename in the [published checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/SHA256SUMS-mobile-0.6.0.txt).
 
 ---
 
@@ -52,9 +46,9 @@ node scripts/verify-release-hashes.mjs path/to/ZERO-ONE-0.1.1-android-release.ap
 
 **Effort:** low · **Cost:** free (existing hosting)
 
-Already published:
+Signed APK on GitHub
 
-- https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.apk
+- https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk
 
 Checklist when shipping a new version:
 
@@ -123,7 +117,7 @@ Users add a source; Obtainium checks for new APKs and prompts to update.
 Suggested sources to document for users:
 
 1. **GitHub** → repo `ResearchForumOnline/ZERO-ONE-Mobile` (prefer Releases with attached APKs).
-2. **Direct APK URL** → `https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.apk`  
+2. **Direct APK URL** → `https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk`<br>
    (versioned filenames need a stable “latest” URL or GitHub Releases for smoother auto-detect.)
 
 **Maintainer tip:** publish a stable redirect or always attach APKs to GitHub Releases so Obtainium can track versions without manual URL edits each release.

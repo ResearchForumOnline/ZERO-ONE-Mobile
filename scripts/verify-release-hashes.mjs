@@ -29,28 +29,26 @@ const RELEASE_DIR = join(ROOT, "release-mobile");
 
 /** @typedef {{ fileName: string, sha256: string, sha512: string, bytes: number, url?: string }} Artifact */
 
-/** Expected digests for version 0.1.1 (versionCode 3), computed 2026-08-06 from release-mobile/. */
-const VERSION = "0.1.1";
-const VERSION_CODE = 3;
+/** Expected digests of the signed GitHub release downloads. */
+const VERSION = "0.6.0";
+const VERSION_CODE = 11;
 
 /** @type {Artifact[]} */
 const EXPECTED = [
   {
-    fileName: "ZERO-ONE-0.1.1-android-release.apk",
-    sha256: "aa066f98d3f989c9cdb8bb1cb13383bf2567c7759b79fccf6d9b744536406fe2",
-    sha512:
-      "d47f2a2b7312ab87729b1d02d1c2ae02862d4a79a6b41503380c87a3065d54451616ae7cc6623e73faa82edf0d3617f8adf8a3abf93ffe91ddeae9b90555f4d7",
-    bytes: 3339535,
-    url: "https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.apk",
+    "sha256": "de78c22ae95baa9ec19c5228a20184f8a621cb81046b9c3368a33b2d87fec079",
+    "url": "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk",
+    "bytes": 5139421,
+    "fileName": "ZERO-ONE-0.6.0-android-release.apk",
+    "sha512": "c71c3511f510adaac3378b7df2653bf8e518e7596c212373aae151c0f7118c69a554e2ac5afdb438de379531d703c1b593417690158e7eda8ef93fd9f00f1cdf"
   },
   {
-    fileName: "ZERO-ONE-0.1.1-android-release.aab",
-    sha256: "7eb52a2abc4623f509402eb4d9957aa200f29468fcb427936ae4484b3be5a68e",
-    sha512:
-      "bb4655431e0bf8c575e3778695375b1951e8f6bbd908655528e17351be4b8e5a4301496a170294794127a923bcf9d62ee87b30ad850366069e687e41f9788d0f",
-    bytes: 3143641,
-    url: "https://talktoai.org/ZeroOne/ZERO-ONE-0.1.1-android-release.aab",
-  },
+    "sha256": "69b5fabfbabb9cc32b69fe2edee42a17c39d2dde30d3c36b112f283d8744a988",
+    "url": "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.aab",
+    "bytes": 4884463,
+    "fileName": "ZERO-ONE-0.6.0-android-release.aab",
+    "sha512": "efc2d4832df07206840f69bbdb9b12e537aa15ed52ebd7fbe6d6ee344d1d754f2986b0b211b895c4289d36d35ec35ca968744f925f5a71c64d5685b8c3048da7"
+  }
 ];
 
 /**
@@ -97,7 +95,7 @@ async function verifyOne(filePath, expected) {
     return {
       name,
       path: filePath,
-      ok: true,
+      ok: false,
       unmatched: true,
       size,
       sha256,
@@ -163,6 +161,7 @@ Default search directory: release-mobile/`);
 
     if (result.error === "file not found") {
       missing += 1;
+      if (args.length) failed += 1;
       console.log(`SKIP  ${name}`);
       console.log(`      not found: ${filePath}`);
       if (expected?.url) console.log(`      download: ${expected.url}`);
@@ -171,7 +170,8 @@ Default search directory: release-mobile/`);
     }
 
     if (result.unmatched) {
-      console.log(`INFO  ${name}`);
+      failed += 1;
+      console.log(`FAIL  ${name}`);
       console.log(`      size:   ${result.size}`);
       console.log(`      SHA256: ${result.sha256}`);
       console.log(`      SHA512: ${result.sha512}`);
@@ -201,7 +201,7 @@ Default search directory: release-mobile/`);
     console.log("Or pass downloaded paths as arguments.");
     console.log("\nExpected digests (--print-expected):\n");
     printExpected();
-    process.exit(0);
+    process.exit(1);
   }
 
   if (failed > 0) {

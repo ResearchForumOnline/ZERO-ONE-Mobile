@@ -1,2 +1,2 @@
-7eb52a2abc4623f509402eb4d9957aa200f29468fcb427936ae4484b3be5a68e  ZERO-ONE-0.1.1-android-release.aab
-aa066f98d3f989c9cdb8bb1cb13383bf2567c7759b79fccf6d9b744536406fe2  ZERO-ONE-0.1.1-android-release.apk
+de78c22ae95baa9ec19c5228a20184f8a621cb81046b9c3368a33b2d87fec079  ZERO-ONE-0.6.0-android-release.apk
+69b5fabfbabb9cc32b69fe2edee42a17c39d2dde30d3c36b112f283d8744a988  ZERO-ONE-0.6.0-android-release.aab

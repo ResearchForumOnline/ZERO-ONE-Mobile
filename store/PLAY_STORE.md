@@ -1,7 +1,7 @@
 # Google Play Console — ZERO ONE Mobile
 
 **Package:** `org.talktoai.zeroone`  
-**Current version:** 0.1.1 (versionCode 3)  
+**GitHub release:** [0.6.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.6.0) (versionCode 11). Check the Play track separately.<br>
 **Category:** Productivity  
 **Free / open source:** Apache-2.0
 
