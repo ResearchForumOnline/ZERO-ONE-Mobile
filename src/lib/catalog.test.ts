@@ -5,7 +5,7 @@ import {
   ASSISTANT_FAQ,
   CHANGELOG,
   CORE_APPS,
-  LATEST_APK_URL,
+  MOBILE_RELEASE,
   TOOLS,
   appById,
   matchesAppQuery,
@@ -36,10 +36,11 @@ describe("catalog integrity", () => {
     }
   });
 
-  it("apk tool always points at latest sideload alias", () => {
+  it("Android link uses official releases and avoids retired routes", () => {
     const apk = TOOLS.find((t) => t.id === "apk");
-    expect(apk?.url).toBe(LATEST_APK_URL);
-    expect(LATEST_APK_URL).toContain("ZERO-ONE-android-latest.apk");
+    expect(apk?.url).toBe(MOBILE_RELEASE);
+    expect(MOBILE_RELEASE).toBe("https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest");
+    for (const item of [...ALL_APPS, ...TOOLS]) expect(item.url ?? "").not.toMatch(/talktoai\.org\/ZeroOne|openzero\.talktoai|zerothink\.talktoai|zmail\.my/);
   });
 
   it("assistant FAQ is non-empty and searchable fields exist", () => {
@@ -57,8 +58,8 @@ describe("catalog integrity", () => {
 
   it("appById and search helpers work", () => {
     expect(appById("openzero")?.name).toBe("OpenZero");
-    expect(matchesAppQuery(appById("zmail")!, "mail")).toBe(true);
-    expect(matchesAppQuery(appById("zmail")!, "spaceship")).toBe(false);
+    expect(matchesAppQuery(appById("talk-code")!, "voice")).toBe(true);
+    expect(matchesAppQuery(appById("talk-code")!, "spaceship")).toBe(false);
   });
 
   it("probe labels are human-readable", () => {

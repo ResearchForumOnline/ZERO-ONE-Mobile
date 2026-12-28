@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { AppItem, OpenMode } from "../lib/types";
-import { isNative, openExternal } from "../lib/platform";
+import { isNative, openExternal, opensInBrowser } from "../lib/platform";
 import { Browser } from "@capacitor/browser";
 import { IconStar } from "./Icons";
 
@@ -20,31 +20,32 @@ export function Workspace({
   onBookmark: () => void;
 }) {
   const native = isNative();
-  const preferSheet = native || openMode === "sheet";
+  const preferSheet = native || opensInBrowser(app.url, openMode);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(!preferSheet);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (!preferSheet) return;
+    if (!native) return;
     let alive = true;
+    let opened = false;
+    const sub = Browser.addListener("browserFinished", () => { if (alive && opened) onBack(); });
     void (async () => {
       try {
+        await sub;
+        if (!alive) return;
+        opened = true;
         await openExternal(app.url);
       } catch {
         if (alive) setFailed(true);
       }
     })();
-    if (!native) return () => {
-      alive = false;
-    };
-    const sub = Browser.addListener("browserFinished", () => onBack());
     return () => {
       alive = false;
-      void sub.then((h) => h.remove());
-      void Browser.close().catch(() => {});
+      void sub.then((h) => h.remove()).catch(() => {});
+      if (opened) void Browser.close().catch(() => {});
     };
-  }, [preferSheet, native, app.url, onBack, reloadKey]);
+  }, [native, app.url, onBack, reloadKey]);
 
   return (
     <div className="workspace" role="region" aria-label={`${app.name} workspace`}>
@@ -70,6 +71,7 @@ export function Workspace({
             type="button"
             className="btn ghost"
             onClick={() => {
+              if (preferSheet && !native) { void openExternal(app.url); return; }
               setFailed(false);
               setLoading(true);
               setReloadKey((k) => k + 1);
@@ -88,19 +90,18 @@ export function Workspace({
 
       {preferSheet ? (
         <div className="workspace-panel">
-          <span className="spinner" aria-hidden="true" />
-          <h2>{app.name} opened outside this screen</h2>
+          <h2>{app.name}</h2>
           <p>
             {native
               ? "It is running in a secure browser sheet. Close that sheet — or tap Back — to return to ZERO ONE."
-              : "It opened in a new browser tab. Keep ZERO ONE on your Home Screen so you can jump back in one tap."}
+              : "This page opens in another tab. If your browser blocked it, tap Open below."}
           </p>
           {app.needsMedia && (
             <p className="tip">CallChat may ask for camera and microphone when you join a call.</p>
           )}
           <div className="btn-row center">
             <button type="button" className="btn primary" onClick={() => void openExternal(app.url)}>
-              Open {app.name} again
+              Open {app.name}
             </button>
             <button type="button" className="btn ghost" onClick={onBack}>
               Back to command center
@@ -130,8 +131,8 @@ export function Workspace({
               title={app.name}
               className="workspace-frame"
               src={app.url}
-              allow="camera; microphone; clipboard-read; clipboard-write; fullscreen"
-              referrerPolicy="no-referrer-when-downgrade"
+              allow="camera 'none'; microphone 'none'; clipboard-read 'none'; clipboard-write 'none'"
+              referrerPolicy="no-referrer"
               onLoad={() => setLoading(false)}
               onError={() => {
                 setLoading(false);

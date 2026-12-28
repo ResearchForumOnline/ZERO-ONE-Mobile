@@ -2,6 +2,12 @@ import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { LINKS } from "./catalog";
+import type { OpenMode } from "./types";
+
+export function opensInBrowser(url: string, mode: OpenMode) {
+  // GitHub project and release pages reject embedded frames.
+  return mode === "sheet" || new URL(url).hostname === "github.com";
+}
 
 export function isNative() {
   return Capacitor.isNativePlatform();
@@ -31,7 +37,7 @@ export async function openExternal(url: string) {
 export async function shareInstallLink() {
   const data = {
     title: "Install ZERO ONE",
-    text: "ZERO ONE — one place for TalkToAI AI, mail, and calls. Phone + desktop install:",
+    text: "ZERO ONE Mobile setup guide",
     url: LINKS.installHub,
   };
   if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
@@ -65,8 +71,9 @@ export async function copyText(text: string) {
   el.style.left = "-9999px";
   document.body.appendChild(el);
   el.select();
-  document.execCommand("copy");
-  document.body.removeChild(el);
+  try {
+    if (!document.execCommand("copy")) throw new Error("Copy unavailable");
+  } finally { document.body.removeChild(el); }
 }
 
 /**
@@ -79,7 +86,9 @@ export async function probeUrl(url: string, timeoutMs = 6500): Promise<{ ok: boo
   const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     await fetch(url, {
-      method: "GET",
+      method: "HEAD",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
       mode: "no-cors",
       cache: "no-store",
       signal: ctrl.signal,

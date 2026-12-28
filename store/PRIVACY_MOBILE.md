@@ -1,35 +1,33 @@
 # ZERO ONE Mobile — Privacy summary
 
-**Last updated:** 2026-08-06  
+**Last updated** 2026-12-28
 **App:** ZERO ONE Mobile (`org.talktoai.zeroone`)  
 **Publisher:** QUANTUMENCRYPTION1 LTD
 
 ## What the app is
 
-ZERO ONE Mobile is a thin shell that opens TalkToAI workspaces:
-
-- OpenZero — https://openzero.talktoai.org/
-- ZeroThink — https://zerothink.talktoai.org/
-- ZMail — https://webmail.zmail.my/
-- CallChat — https://callchat.org/
+ZERO ONE Mobile 0.5.0 includes device notes, offline V14 tools, bookmarks and links to project guides and downloads.
 
 ## What we collect
 
 The ZERO ONE shell **does not** include advertising SDKs, analytics SDKs, or crash reporters that send data to us by default.
 
-Local preferences (last workspace, onboarding flag, open mode) stay on your device via Capacitor Preferences / browser storage.
+Notes, bookmarks, favorites, recent project IDs and settings are kept on this device using Capacitor Preferences or browser storage. These are ordinary app preferences. Avoid storing passwords or confidential documents. Reset in More removes ZERO ONE preferences. It leaves browser history, application caches, other apps and remote accounts alone.
+
+The V14 inspector works locally. The web version caches app resources for offline use and may check its host for updates. Checking project links is optional. When you run the check, your device contacts the project sites. Their servers receive ordinary network information such as your IP address. No note or bookmark contents are included.
 
 ## Permissions
 
 | Permission | When | Why |
 |------------|------|-----|
-| Internet | Always needed | Load workspaces over HTTPS |
-| Camera | Only if you use CallChat video | CallChat feature |
-| Microphone | Only if you use CallChat audio | CallChat feature |
+| Internet | Initial web load, updates and chosen links | Load resources over HTTPS |
+| Network state | While using the app | Display offline status |
+
+The mobile shell does not request camera, microphone or photo library access. An external site may ask for permissions in your browser. If you copy or share text, the receiving application can read what you chose to share.
 
 ## Third-party services
 
-When you open a workspace, that service’s own privacy policy applies (accounts, mail content, AI prompts, call media). Review each provider before signing in.
+When you visit an external site, including GitHub or a bookmarked site, its own privacy policy applies. Review each provider before signing in.
 
 ## Desktop app
 
@@ -37,5 +35,4 @@ The Windows/macOS/Linux desktop app is separate. It may store encrypted workspac
 
 ## Contact
 
-https://talktoai.org/ZeroOne/  
-https://talktoai.org/privacy
+[TalkToAi](https://talktoai.org/) · [ZERO ONE Mobile](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile)

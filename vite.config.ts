@@ -12,7 +12,7 @@ export default defineConfig({
       manifest: {
         name: "ZERO ONE",
         short_name: "ZERO ONE",
-        description: "Private mobile command center for OpenZero, ZeroThink, ZMail and CallChat.",
+        description: "Offline V14 tools, device notes and official project guides.",
         theme_color: "#07090f",
         background_color: "#05070b",
         display: "standalone",

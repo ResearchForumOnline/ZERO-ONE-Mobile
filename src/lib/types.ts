@@ -52,15 +52,6 @@ export interface ProbeResult {
   checkedAt?: string;
 }
 
-export interface ReleaseInfo {
-  desktopVersion: string;
-  mobileVersion: string;
-  apkUrl: string;
-  aabUrl: string;
-  sha256Apk?: string;
-  updated?: string;
-}
-
 export interface FaqItem {
   q: string;
   a: string;

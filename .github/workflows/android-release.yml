@@ -62,6 +62,12 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease --no-daemon
 
+      - name: Verify public Android signing identity and tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          npm test
+          node scripts/verify-android-release.mjs
+
       - uses: actions/upload-artifact@v4
         with:
           name: zero-one-android-release

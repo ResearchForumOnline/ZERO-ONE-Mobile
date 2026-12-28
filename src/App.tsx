@@ -8,6 +8,7 @@ import { IconGrid, IconMore, IconNote, IconSearch, IconSpark, IconWrench } from 
 import { Toast } from "./components/Toast";
 import { Workspace } from "./components/Workspace";
 import { useAppState } from "./hooks/usePersistedState";
+import V14Panel from "./V14Panel";
 import {
   ALL_APPS,
   APP_BUILD,
@@ -30,13 +31,14 @@ import {
   isNative,
   lightTap,
   openExternal,
+  opensInBrowser,
   platformLabel,
   probeUrl,
   shareInstallLink,
   shareText,
   wordCount,
 } from "./lib/platform";
-import type { AppCategory, ProbeResult, ReleaseInfo, TabId } from "./lib/types";
+import type { AppCategory, ProbeResult, TabId } from "./lib/types";
 
 function useOnline() {
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
@@ -61,12 +63,12 @@ function Onboarding({ onDone }: { onDone: () => void }) {
         <p className="eyebrow">ZERO ONE · {APP_VERSION}</p>
         <h1 id="ob-title">One home for your TalkToAI apps</h1>
         <p className="muted center-text">
-          Open AI, mail, and calls without hunting bookmarks. Favorites, notes, and service checks stay on this device.
+          Find official apps, inspect V14 words and save notes on this device.
         </p>
         <div className="feature-grid">
           <div>
             <strong>Core apps</strong>
-            <span>OpenZero, ZeroThink, ZMail, CallChat</span>
+            <span>OpenZero, ZeroThink, TalkToAi Code, CallChat</span>
           </div>
           <div>
             <strong>Tools</strong>
@@ -78,7 +80,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
           </div>
           <div>
             <strong>Help</strong>
-            <span>Short answers — deep AI is in OpenZero</span>
+            <span>Local help and official setup guides</span>
           </div>
         </div>
         <button type="button" className="btn primary block" onClick={onDone}>
@@ -126,9 +128,7 @@ function AppShell() {
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [gettingStartedOpen, setGettingStartedOpen] = useState(false);
   const [whatsNewForced, setWhatsNewForced] = useState(false);
-  const [release, setRelease] = useState<ReleaseInfo | null>(null);
   const [customUrl, setCustomUrl] = useState("https://");
-  const [notesSavedFlash, setNotesSavedFlash] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const showToast = useCallback((msg: string) => {
@@ -136,9 +136,7 @@ function AppShell() {
     window.setTimeout(() => setToast(""), 2600);
   }, []);
 
-  const releaseLine = release
-    ? `Desktop ${release.desktopVersion} · Mobile ${release.mobileVersion}`
-    : `Mobile ${APP_VERSION}`;
+  const releaseLine = "Mobile " + APP_VERSION;
 
   useEffect(() => {
     void (async () => {
@@ -150,27 +148,6 @@ function AppShell() {
         }
       } catch {
         /* optional plugins */
-      }
-      try {
-        const res = await fetch(LINKS.statusJson, { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          setRelease({
-            desktopVersion: json.desktop?.version || "—",
-            mobileVersion: json.mobile?.version || APP_VERSION,
-            apkUrl: json.mobile?.apk || LINKS.latestApk,
-            aabUrl: json.mobile?.aab || "",
-            sha256Apk: json.mobile?.sha256_apk,
-            updated: json.updated,
-          });
-        }
-      } catch {
-        setRelease({
-          desktopVersion: "—",
-          mobileVersion: APP_VERSION,
-          apkUrl: LINKS.latestApk,
-          aabUrl: "",
-        });
       }
     })();
   }, []);
@@ -246,13 +223,6 @@ function AppShell() {
     state,
   ]);
 
-  // Notes save flash
-  useEffect(() => {
-    if (!state.ready) return;
-    setNotesSavedFlash(true);
-    const t = window.setTimeout(() => setNotesSavedFlash(false), 900);
-    return () => window.clearTimeout(t);
-  }, [state.notes, state.ready]);
 
   const filteredApps = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -272,7 +242,11 @@ function AppShell() {
 
   const openApp = useCallback(
     async (id: string) => {
-      await lightTap();
+      const app = appById(id);
+      if (!app) return;
+      // Open in the click gesture before awaiting haptics or rendering.
+      if (!isNative() && opensInBrowser(app.url, state.openMode)) void openExternal(app.url);
+      void lightTap();
       setActiveAppId(id);
       state.pushRecent(id);
     },
@@ -301,16 +275,6 @@ function AppShell() {
     showToast("Service check finished");
   }, [showToast]);
 
-  // Auto-run probes once when online and home is ready
-  useEffect(() => {
-    if (!state.ready || !online || probeRanAt) return;
-    if (state.tab !== "home") return;
-    const t = window.setTimeout(() => {
-      void runProbes();
-    }, 600);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.ready, online, state.tab]);
 
   const runTool = useCallback(
     async (id: string) => {
@@ -375,6 +339,7 @@ function AppShell() {
     return { label: `${good} reachable · ${bad} unreachable`, tone: "mixed" as const };
   }, [probes]);
 
+  const closeWorkspace = useCallback(() => setActiveAppId(null), []);
   const activeApp = activeAppId ? appById(activeAppId) : null;
   const showWhatsNewModal = (state.showWhatsNew || whatsNewForced) && !state.showOnboard;
 
@@ -382,8 +347,14 @@ function AppShell() {
     return (
       <div className="boot">
         <img className="brand-logo lg" src="./logo.png" alt="ZERO ONE" width={72} height={72} />
-        <strong>Starting ZERO ONE…</strong>
-        <p className="muted">Loading your favorites and notes</p>
+          {state.loadError ? <>
+            <strong>Cannot read device storage</strong>
+            <p className="muted">Check your storage settings and try again. Your saved notes have not been overwritten.</p>
+            <button type="button" className="btn" onClick={state.retryLoad}>Retry loading</button>
+          </> : <>
+            <strong>Starting ZERO ONE…</strong>
+            <p className="muted">Loading your favorites and notes</p>
+          </>}
       </div>
     );
   }
@@ -395,7 +366,7 @@ function AppShell() {
           app={activeApp}
           openMode={state.openMode}
           isFavorite={state.favorites.includes(activeApp.id)}
-          onBack={() => setActiveAppId(null)}
+          onBack={closeWorkspace}
           onToggleFavorite={() => {
             const was = state.favorites.includes(activeApp.id);
             state.toggleFavorite(activeApp.id);
@@ -432,6 +403,7 @@ function AppShell() {
         />
       )}
 
+      {state.saveError && <div role="alert" className="banner warn">Some settings could not be saved. Check device storage before closing the app.</div>}
       {!online && (
         <div className="banner warn" role="status">
           You are offline. Notes still work. Apps need a connection.
@@ -465,7 +437,7 @@ function AppShell() {
             <div className="hero">
               <img className="brand-logo" src="./logo.png" alt="" width={48} height={48} />
               <div>
-                <strong>AI, mail, and calls — ready to open</strong>
+                <strong>Local tools and project guides</strong>
                 <p>
                   Star what you use, check services when something feels slow, and keep private notes on this device.
                 </p>
@@ -493,7 +465,7 @@ function AppShell() {
                 Start here
               </button>
               <button type="button" onClick={() => void openExternal(LINKS.installHub)}>
-                Install hub
+                Install guide
               </button>
             </div>
 
@@ -624,7 +596,7 @@ function AppShell() {
               ))}
             </div>
             {filteredApps.length === 0 && (
-              <p className="empty">No apps match “{query}”. Try AI, mail, docs, or desktop.</p>
+              <p className="empty">No apps match “{query}”. Try AI, V14, ZChip, or desktop.</p>
             )}
 
             <div className="panel">
@@ -644,7 +616,7 @@ function AppShell() {
                   onClick={() => {
                     try {
                       const url = new URL(customUrl.trim());
-                      if (url.protocol !== "https:") throw new Error("HTTPS only");
+                      if (url.protocol !== "https:" || url.username || url.password) throw new Error("HTTPS only");
                       state.addBookmark(url.hostname, url.toString());
                       void openExternal(url.toString());
                       showToast("Opened and bookmarked");
@@ -663,9 +635,8 @@ function AppShell() {
         {state.tab === "tools" && (
           <section className="pane" aria-label="Tools">
             <h2 className="section-title">Tools</h2>
-            <p className="muted intro-line">
-              Checks and shortcuts for operators. Service checks measure network reachability, not full account health.
-            </p>
+              <V14Panel />
+              <p className="muted intro-line">Service checks measure whether each website responds.</p>
             <div className="tool-list">
               {TOOLS.map((tool) => (
                 <button
@@ -706,10 +677,14 @@ function AppShell() {
           <section className="pane" aria-label="Notes">
             <div className="section-row">
               <h2 className="section-title">Private notes</h2>
-              <span className={`save-pill ${notesSavedFlash ? "flash" : ""}`}>
-                {notesSavedFlash ? "Saved" : `${wordCount(state.notes)} words`}
+                <span role="status" className={`save-pill ${state.noteStatus === "saved" ? "flash" : ""}`}>
+                  {state.noteStatus === "saving" ? "Saving…" : state.noteStatus === "saved" ? "Saved" : state.noteStatus === "error" ? "Unsaved" : `${wordCount(state.notes)} words`}
               </span>
             </div>
+              {state.noteStatus === "error" && <div role="alert" className="banner warn">
+                This note could not be saved. Copy it before closing, or try again.
+                <button type="button" className="btn ghost" onClick={() => state.setNotes(state.notes)}>Retry save</button>
+              </div>}
             <p className="muted">
               Stored only on this device (OS preferences / browser storage). Not uploaded to TalkToAI servers by this
               shell.
@@ -727,8 +702,10 @@ function AppShell() {
                 type="button"
                 className="btn ghost"
                 onClick={async () => {
-                  await copyText(state.notes);
-                  showToast(state.notes ? "Notes copied" : "Nothing to copy");
+                  try {
+                    await copyText(state.notes);
+                    showToast(state.notes ? "Notes copied" : "Nothing to copy");
+                  } catch { showToast("Select the text and copy it manually"); }
                 }}
               >
                 Copy
@@ -757,7 +734,6 @@ function AppShell() {
                   }
                   if (window.confirm("Clear all notes on this device?")) {
                     state.setNotes("");
-                    showToast("Notes cleared");
                   }
                 }}
               >
@@ -795,24 +771,18 @@ function AppShell() {
               </p>
               <p className="muted">
                 {platformLabel()} · {isNative() ? "Native app" : "Web app (PWA)"}
-                {release?.updated ? ` · status updated ${release.updated.slice(0, 10)}` : ""}
               </p>
-              {release?.sha256Apk && (
-                <p className="hash-line muted">
-                  Latest APK SHA-256: <code>{release.sha256Apk.slice(0, 16)}…</code>
-                </p>
-              )}
               <button type="button" className="btn ghost block" onClick={() => setWhatsNewForced(true)}>
                 What’s new in {APP_VERSION}
               </button>
               <button type="button" className="btn ghost block" onClick={() => setGettingStartedOpen(true)}>
                 Getting started
               </button>
-              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.latestApk)}>
-                Download Android APK
+              <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.androidReleases)}>
+                Published Android releases
               </button>
               <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.installHub)}>
-                Install hub + QR codes
+                Installation guide
               </button>
               <button type="button" className="btn ghost block" onClick={() => void openExternal(LINKS.desktop)}>
                 Desktop downloads
@@ -879,7 +849,7 @@ function AppShell() {
                 Close
               </button>
             </header>
-            <p className="muted">Short answers about ZERO ONE. For real AI chat, open OpenZero or ZeroThink.</p>
+            <p className="muted">Short answers about ZERO ONE and links to local AI setup guides.</p>
             <label className="search-wrap sheet-search">
               <IconSearch />
               <input
@@ -920,10 +890,10 @@ function AppShell() {
             </div>
             <div className="btn-row">
               <button type="button" className="btn primary" onClick={() => void openApp("openzero")}>
-                Open OpenZero
+                OpenZero guide
               </button>
               <button type="button" className="btn ghost" onClick={() => void openApp("zerothink")}>
-                Open ZeroThink
+                ZeroThink guide
               </button>
             </div>
           </div>
@@ -1024,7 +994,7 @@ function AppShell() {
             <h2 id="reset-title">Reset this device?</h2>
             <p className="muted">
               This clears favorites, recents, notes, bookmarks, and onboarding stored on this device. It does not
-              delete your OpenZero, ZMail, or other online accounts.
+              delete any online accounts.
             </p>
             <div className="btn-row">
               <button type="button" className="btn ghost" onClick={() => setConfirmReset(false)}>
@@ -1034,9 +1004,9 @@ function AppShell() {
                 type="button"
                 className="btn danger-solid"
                 onClick={async () => {
-                  await state.resetLocal();
+                  const reset = await state.resetLocal();
                   setConfirmReset(false);
-                  showToast("Local data reset");
+                  showToast(reset ? "Local data reset" : "Could not finish resetting local data");
                 }}
               >
                 Reset local data

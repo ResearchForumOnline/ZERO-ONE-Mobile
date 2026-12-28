@@ -1,211 +1,177 @@
 import type { AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
 
-export const APP_VERSION = "0.4.1";
-export const APP_BUILD = 8;
+export const APP_VERSION = "0.5.0";
+export const APP_BUILD = 9;
 
-/** Always points at the latest signed sideload package on the CDN. */
-export const LATEST_APK_URL = "https://talktoai.org/ZeroOne/ZERO-ONE-android-latest.apk";
+export const MOBILE_RELEASE = "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest";
 
 export const CORE_APPS: AppItem[] = [
   {
     id: "openzero",
     name: "OpenZero",
     short: "AI",
-    description: "Everyday AI chat — models, tools, and voice when you need them.",
+    description: "Set up a local AI server on your computer.",
     accent: "#00ff85",
-    url: "https://openzero.talktoai.org/",
+    url: "https://github.com/ResearchForumOnline/OpenZero",
     category: "ai",
-    tip: "Your main AI workspace. Sign in once if asked.",
+    tip: "See setup instructions and model choices.",
+    keywords: [
+      "chat",
+      "models",
+      "assistant",
+      "fit 3"
+    ],
     featured: true,
-    badge: "Core",
-    keywords: ["chat", "llm", "gpt", "assistant"],
+    badge: "Project"
   },
   {
     id: "zerothink",
     name: "ZeroThink",
     short: "Think",
-    description: "Longer research sessions with memory and structured reasoning.",
+    description: "Research workspace and setup guide.",
     accent: "#a970ff",
-    url: "https://zerothink.talktoai.org/studio",
+    url: "https://github.com/ResearchForumOnline/ZeroThink",
     category: "ai",
-    tip: "Google sign-in may open once, then you return here.",
+    tip: "Follow the project guide on a supported computer.",
+    keywords: [
+      "research",
+      "studio"
+    ],
     featured: true,
-    badge: "Core",
-    keywords: ["research", "studio", "memory"],
+    badge: "Project"
   },
   {
-    id: "zmail",
-    name: "ZMail",
-    short: "Mail",
-    description: "Secure webmail, files, and workspace messaging.",
+    id: "talk-code",
+    name: "TalkToAi Code",
+    short: "Code",
+    description: "Get the desktop assistant with local chat and voice.",
     accent: "#20c8ff",
-    url: "https://webmail.zmail.my/?_task=workspace",
-    category: "comms",
-    tip: "Your mail stays signed in after the first login on this phone.",
+    url: "https://github.com/ResearchForumOnline/TalkToAi-Code/releases/latest",
+    category: "ai",
+    tip: "Choose your computer’s platform on GitHub Releases.",
+    keywords: [
+      "agent zero",
+      "voice",
+      "fit 3"
+    ],
     featured: true,
-    badge: "Core",
-    keywords: ["email", "inbox", "files"],
+    badge: "Project"
   },
   {
     id: "callchat",
     name: "CallChat",
     short: "Call",
-    description: "Voice and video calls when you need a live conversation.",
+    description: "Set up your own voice and video calls.",
     accent: "#ff4fd8",
-    url: "https://callchat.org/app/",
+    url: "https://github.com/ResearchForumOnline/CallChat",
     category: "comms",
-    tip: "Camera and mic are only requested when you start a call.",
-    needsMedia: true,
+    tip: "See the project guide before starting your own service.",
+    keywords: [
+      "video",
+      "calls",
+      "voice"
+    ],
     featured: true,
-    badge: "Core",
-    keywords: ["video", "voice", "meeting", "webrtc"],
-  },
+    badge: "Project"
+  }
 ];
 
 export const ECOSYSTEM_APPS: AppItem[] = [
   {
-    id: "howto",
-    name: "How-To store",
-    short: "Learn",
-    description: "Plain-English digital how-to packs ($1), instant download.",
-    accent: "#ffd166",
-    url: "https://talktoai.org/how-to/",
-    category: "learn",
-    tip: "PayPal checkout, automated delivery, family-safe catalogue.",
-    badge: "Shop",
-    keywords: ["howto", "guides", "buy", "shop"],
+    id: "zchip",
+    name: "ZChip",
+    short: "Fit 3",
+    description: "Check supported models and review recovery options for Fit 3.",
+    accent: "#f9a8d4",
+    url: "https://github.com/ResearchForumOnline/ZChip",
+    category: "tools",
+    tip: "Use ZChip Auto on Windows to check local model files.",
+    keywords: [
+      "GGUF",
+      "SpectraMind",
+      "V14"
+    ]
   },
   {
-    id: "dna",
-    name: "DNA reports",
-    short: "DNA",
-    description: "Private DNA / ancestry-style reporting products.",
-    accent: "#5eead4",
-    url: "https://talktoai.org/dna",
-    category: "learn",
-    tip: "Product page on talktoai.org — not a medical service.",
-  },
-  {
-    id: "docs",
-    name: "Docs & manuals",
-    short: "Docs",
-    description: "Guides and manuals for the TalkToAI ecosystem.",
+    id: "zmath",
+    name: "ZMath Code",
+    short: "Math",
+    description: "Explore the language behind the offline V14 inspector.",
     accent: "#93c5fd",
-    url: "https://docs.talktoai.org/",
+    url: "https://github.com/ResearchForumOnline/ZMath-Code",
     category: "learn",
-    tip: "Start here when you need step-by-step product docs.",
-  },
-  {
-    id: "fwp",
-    name: "FreeWebPanel",
-    short: "Panel",
-    description: "Hosting control panel — sites, SSL, mail, databases, backups.",
-    accent: "#34d399",
-    url: "https://freewebpanel.com/",
-    category: "work",
-    tip: "For domains and servers you already host.",
+    tip: "Open Tools here to inspect words offline.",
+    keywords: [
+      "ZMath",
+      "V14"
+    ]
   },
   {
     id: "zsec",
     name: "ZSEC Shield",
     short: "ZSEC",
-    description: "Security overview. Full folder scanning is on the desktop app.",
+    description: "Review the desktop scanner and its limitations.",
     accent: "#86efac",
-    url: "https://talktoai.org/zsec/",
+    url: "https://github.com/ResearchForumOnline/ZSEC-Shield",
     category: "secure",
-    tip: "Phone app explains ZSEC; desktop runs the on-device scanner.",
+    tip: "The phone app does not scan your folders.",
+    keywords: []
   },
   {
     id: "research",
     name: "Research",
     short: "Lab",
-    description: "Research Forum / TalkToAI research landing.",
+    description: "Browse public papers and supporting files.",
     accent: "#c4b5fd",
-    url: "https://research.talktoai.org/",
+    url: "https://github.com/ResearchForumOnline/research",
     category: "learn",
-    tip: "Background research and community context.",
-  },
-  {
-    id: "gateway",
-    name: "Gateway",
-    short: "Gate",
-    description: "Infrastructure gateway entry for TalkToAI services.",
-    accent: "#67e8f9",
-    url: "https://talktoai.org/gateway",
-    category: "tools",
-    tip: "Most people can skip this — for operators and routing.",
+    tip: "Read the documentation accompanying each paper.",
+    keywords: []
   },
   {
     id: "talktoai",
     name: "TalkToAI home",
     short: "Home",
-    description: "Main website — products, links, and company pages.",
+    description: "Find current projects and news.",
     accent: "#fbbf24",
     url: "https://talktoai.org/",
     category: "work",
-    tip: "Marketing site and full product map.",
+    tip: "Visit the project website.",
+    keywords: []
   },
   {
     id: "desktop-dl",
     name: "Desktop app",
     short: "PC",
-    description: "Windows, Mac, and Linux installers with stay-signed-in sessions.",
+    description: "View published desktop installers and checksums.",
     accent: "#38bdf8",
-    url: "https://talktoai.org/ZeroOne/install/",
+    url: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop/releases/latest",
     category: "tools",
-    tip: "Best experience on a computer: stay signed in + ZSEC.",
-    badge: "PC",
+    tip: "Choose the package for your computer.",
+    keywords: []
   },
   {
     id: "github-desktop",
     name: "Desktop source",
     short: "Git",
-    description: "ZERO ONE Desktop — Apache-2.0 open source on GitHub.",
+    description: "ZERO ONE Desktop source on GitHub.",
     accent: "#e2e8f0",
     url: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop",
     category: "tools",
-    tip: "Code, issues, and desktop release assets.",
+    tip: "Read desktop documentation and view issues.",
+    keywords: []
   },
   {
     id: "github-mobile",
     name: "Mobile source",
     short: "Git",
-    description: "This app’s source code, APKs, and release history.",
+    description: "ZERO ONE Mobile code and installation guide.",
     accent: "#cbd5e1",
     url: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile",
     category: "tools",
-    tip: "Releases, checksums, and store submission kits.",
-  },
-  {
-    id: "zmath",
-    name: "ZMath",
-    short: "Math",
-    description: "ZMath research / security product page.",
-    accent: "#f9a8d4",
-    url: "https://talktoai.org/zmath/",
-    category: "secure",
-    tip: "Specialist research surface — not required for daily use.",
-  },
-  {
-    id: "gallery",
-    name: "Gallery",
-    short: "Art",
-    description: "Public gallery of visual work on TalkToAI.",
-    accent: "#fda4af",
-    url: "https://talktoai.org/gallery/",
-    category: "work",
-    tip: "Browse visuals; optional for command-center use.",
-  },
-  {
-    id: "photoedit",
-    name: "Photo edit",
-    short: "Edit",
-    description: "Browser image editing tools on TalkToAI.",
-    accent: "#a5b4fc",
-    url: "https://talktoai.org/photoedit/",
-    category: "tools",
-    tip: "Quick edits in the browser — no install required.",
-  },
+    tip: "See published releases and checksums.",
+    keywords: []
+  }
 ];
 
 export const ALL_APPS: AppItem[] = [...CORE_APPS, ...ECOSYSTEM_APPS];
@@ -214,7 +180,7 @@ export const TOOLS: ToolItem[] = [
   {
     id: "probe",
     name: "Check core services",
-    description: "See if OpenZero, ZeroThink, ZMail, and CallChat answer from this network.",
+    description: "Check whether the official project pages respond from this network.",
     action: "status",
     accent: "#00ff85",
   },
@@ -249,16 +215,16 @@ export const TOOLS: ToolItem[] = [
   {
     id: "share",
     name: "Share install link",
-    description: "Send the install hub to a teammate (share sheet or clipboard).",
+    description: "Share the installation guide or copy its link.",
     action: "share",
     accent: "#20c8ff",
   },
   {
     id: "copy-install",
     name: "Copy install link",
-    description: "Copies https://talktoai.org/ZeroOne/install/ to the clipboard.",
+    description: "Copies https://github.com/ResearchForumOnline/ZERO-ONE-Mobile to the clipboard.",
     action: "copy",
-    url: "https://talktoai.org/ZeroOne/install/",
+    url: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile",
     accent: "#a970ff",
   },
   {
@@ -271,33 +237,33 @@ export const TOOLS: ToolItem[] = [
   {
     id: "desktop",
     name: "Get the desktop app",
-    description: "Windows, Mac, Linux — stay signed in and ZSEC on the computer.",
+    description: "View the latest published desktop packages.",
     action: "desktop",
-    url: "https://talktoai.org/ZeroOne/#desktop",
+    url: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop/releases/latest",
     accent: "#38bdf8",
   },
   {
     id: "tab-pilot",
     name: "Tab Pilot for Chrome / Brave",
-    description: "Install the official OpenZero extension for consent-controlled work in one approved desktop-browser tab.",
+    description: "Review the desktop extension and requested permissions in the Chrome Web Store.",
     action: "open",
     url: "https://chromewebstore.google.com/detail/openzero-tab-pilot/cgaalobjjknalamgchppccbocnhonhbf",
     accent: "#16e8d5",
   },
   {
     id: "apk",
-    name: "Download Android APK",
-    description: "Latest signed package for sideload install (not from Play Store).",
+    name: "Android releases",
+    description: "View the latest published build and checksums on GitHub.",
     action: "open",
-    url: LATEST_APK_URL,
+    url: MOBILE_RELEASE,
     accent: "#4ade80",
   },
   {
     id: "status-json",
     name: "Release status (JSON)",
-    description: "Machine-readable versions and download URLs for scripts.",
+    description: "Latest published Android release details from GitHub.",
     action: "open",
-    url: "https://talktoai.org/ZeroOne/status.json",
+    url: "https://api.github.com/repos/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest",
     accent: "#94a3b8",
   },
 ];
@@ -305,7 +271,7 @@ export const TOOLS: ToolItem[] = [
 export const ASSISTANT_FAQ: FaqItem[] = [
   {
     q: "What is ZERO ONE?",
-    a: "One place to open the TalkToAI apps you already use: AI (OpenZero, ZeroThink), mail (ZMail), calls (CallChat), plus docs, hosting tools, and private notes. It is a command center, not a new account system.",
+    a: "Find official project guides, inspect V14 words offline, keep notes and bookmarks on your device and choose which sites to open.",
     tags: ["intro", "overview"],
   },
   {
@@ -315,26 +281,26 @@ export const ASSISTANT_FAQ: FaqItem[] = [
   },
   {
     q: "How do I install this on my phone?",
-    a: "Fastest: open talktoai.org/ZeroOne/app and use “Add to Home Screen” (Safari on iPhone, Chrome menu on Android). Or install the signed Android APK from the install hub.",
-    link: "https://talktoai.org/ZeroOne/install/",
+    a: "Use Add to Home Screen in Safari or Chrome when viewing the web app. For Android builds, open the official GitHub releases.",
+    link: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile",
     tags: ["install", "iphone", "android"],
   },
   {
     q: "How do I stay signed in?",
-    a: "On the phone, each site follows its normal browser-cookie policy. On desktop ZERO ONE 0.6.4+, persistent workspaces keep server-issued sessions attached; optional saved-login help is available only when your operating system provides secure credential storage.",
-    link: "https://talktoai.org/ZeroOne/#desktop",
+    a: "Each website manages its own session in your browser. ZERO ONE Mobile does not store your account credentials.",
+    link: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop/releases/latest",
     tags: ["login", "desktop"],
   },
   {
     q: "Where is ZSEC folder scanning?",
-    a: "Only in the desktop app. This phone app will not scan your folders. Camera and microphone stay off until you open CallChat and allow them.",
-    link: "https://talktoai.org/zsec/",
+    a: "Folder scanning is available on the desktop. The mobile app links to the project guide and does not scan local folders.",
+    link: "https://github.com/ResearchForumOnline/ZSEC-Shield",
     tags: ["security", "zsec"],
   },
   {
     q: "Does ZERO ONE sell my data?",
-    a: "The shell has no ads SDK and no analytics SDK. Notes and favorites stay on your device. When you open OpenZero, mail, or calls, those services’ own policies apply.",
-    link: "https://talktoai.org/ZeroOne/privacy-mobile",
+    a: "The app has no advertising or analytics SDK. Notes and favorites stay on this device. Sites you visit have their own policies.",
+    link: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/blob/master/store/PRIVACY_MOBILE.md",
     tags: ["privacy"],
   },
   {
@@ -344,14 +310,14 @@ export const ASSISTANT_FAQ: FaqItem[] = [
   },
   {
     q: "Android warned me about unknown apps — is that normal?",
-    a: "Yes for sideloaded APKs. Only install packages from talktoai.org/ZeroOne or the official GitHub release, and verify the SHA-256 when you can.",
-    link: LATEST_APK_URL,
+    a: "Yes for sideloaded APKs. Only install packages from the official GitHub release, and verify the SHA-256 when you can.",
+    link: MOBILE_RELEASE,
     tags: ["android", "apk", "security"],
   },
   {
     q: "How do I get the Windows app?",
-    a: "Use the install hub or the downloads page. Prefer the GitHub release EXE and expect a SmartScreen warning until Authenticode signing is purchased.",
-    link: "https://talktoai.org/ZeroOne/#desktop",
+    a: "Open the official ZERO ONE Desktop releases page and check the package name and checksum for your system.",
+    link: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop/releases/latest",
     tags: ["windows", "desktop"],
   },
   {
@@ -369,12 +335,12 @@ export const ASSISTANT_FAQ: FaqItem[] = [
 
 export const SECURITY_CHECKLIST = [
   "Remote workspaces load over HTTPS only",
-  "Camera and microphone only for CallChat, and only if you allow them",
+  "Only grant site permissions when you use the feature that needs them",
   "No advertising or analytics SDK inside the ZERO ONE shell",
   "Notes, favorites, and bookmarks stay on this device unless you copy them out",
   "Service checks prove network reachability — not full account health",
   "Folder scanning (ZSEC) is desktop-only and on-demand",
-  "Install APKs only from talktoai.org/ZeroOne or official GitHub Releases",
+  "Install APKs only from official GitHub Releases",
   "Windows SmartScreen may warn on unsigned desktop builds — verify checksums",
   "Reset local data anytime from More → Reset this device",
 ];
@@ -382,7 +348,7 @@ export const SECURITY_CHECKLIST = [
 export const GETTING_STARTED = [
   {
     title: "Pin the four core apps",
-    body: "OpenZero, ZeroThink, ZMail, and CallChat are pre-favorited. Star anything else you use daily.",
+    body: "OpenZero, ZeroThink, TalkToAi Code and CallChat have official project links. Star what you use most.",
   },
   {
     title: "Run a service check once",
@@ -394,7 +360,7 @@ export const GETTING_STARTED = [
   },
   {
     title: "Optional: install the Android APK",
-    body: "Use the install hub if you want a native package. Allow installs from your browser once.",
+    body: "Check the published Android release and its checksum before installing.",
   },
   {
     title: "Desktop for long sessions",
@@ -403,6 +369,15 @@ export const GETTING_STARTED = [
 ];
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "0.5.0",
+    date: "2026-12-28",
+    highlights: [
+      "Inspect V14 words offline in Tools and compare signed ZChip and ZMath values.",
+      "Notes now confirm successful saves and offer a retry if storage fails.",
+      "Empty favorites stay empty. Reset clears only ZERO ONE preferences.",
+    ],
+  },
   {
     version: "0.4.1",
     date: "2026-08-09",
@@ -443,15 +418,15 @@ export const CHANGELOG: ChangelogEntry[] = [
 ];
 
 export const LINKS = {
-  installHub: "https://talktoai.org/ZeroOne/install/",
-  desktop: "https://talktoai.org/ZeroOne/#desktop",
-  downloads: "https://talktoai.org/ZeroOne/",
-  mobilePrivacy: "https://talktoai.org/ZeroOne/privacy-mobile",
-  statusJson: "https://talktoai.org/ZeroOne/status.json",
+  installHub: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile",
+  desktop: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop/releases/latest",
+  downloads: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest",
+  mobilePrivacy: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/blob/master/store/PRIVACY_MOBILE.md",
+  statusJson: "https://api.github.com/repos/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest",
   sourceMobile: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile",
   sourceDesktop: "https://github.com/ResearchForumOnline/ZERO-ONE-Desktop",
-  playKit: "https://talktoai.org/ZeroOne/play/",
-  latestApk: LATEST_APK_URL,
+  playKit: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/tree/master/store/play-console-kit",
+  androidReleases: MOBILE_RELEASE,
   mobileRelease: "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest",
 } as const;
 

@@ -47,12 +47,6 @@
 	<true/>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
-	<key>NSCameraUsageDescription</key>
-	<string>ZERO ONE uses the camera only when you make a CallChat video call.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>ZERO ONE uses the microphone only when you make a CallChat call.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ZERO ONE may access photos only when you choose to attach an image in a workspace.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

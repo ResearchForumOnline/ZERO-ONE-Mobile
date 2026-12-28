@@ -14,15 +14,40 @@ const KEYS = {
   checklistDone: "zo-v4-checklist-done",
 } as const;
 
-const DEFAULT_FAVORITES = ["openzero", "zerothink", "zmail", "callchat"];
+const DEFAULT_FAVORITES = ["openzero", "zerothink", "talk-code", "callchat"];
 
-function safeJson<T>(raw: string | null | undefined, fallback: T): T {
-  if (!raw) return fallback;
+function readList<T>(raw: string | null, valid: (item: unknown) => item is T, fallback: T[] = []): T[] {
+  if (raw === null) return fallback;
   try {
-    return JSON.parse(raw) as T;
+    const decoded: unknown = JSON.parse(raw);
+    return Array.isArray(decoded) ? decoded.filter(valid) : fallback;
   } catch {
     return fallback;
   }
+}
+
+const validName = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+
+export function validBookmark(value: unknown): value is Bookmark {
+  if (!value || typeof value !== "object") return false;
+  const b = value as Partial<Bookmark>;
+  if (!validName(b.id) || !validName(b.title) || !validName(b.createdAt) || !validName(b.url)) return false;
+  try {
+    const url = new URL(b.url);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch { return false; }
+}
+
+// Serialize plugin writes. A slow native write must never replace a newer
+// edit or finish after reset. Failure of one operation cannot block retries.
+let pending = Promise.resolve();
+function enqueue(operation: () => Promise<void>): Promise<void> {
+  const next = pending.then(operation);
+  pending = next.catch(() => {});
+  return next;
+}
+function put(key: string, value: string) {
+  return enqueue(() => Preferences.set({ key, value }));
 }
 
 export async function loadPreferences() {
@@ -53,45 +78,49 @@ export async function loadPreferences() {
     needsOnboard,
     needsWhatsNew,
     openMode,
-    favorites: safeJson<string[]>(fav.value, DEFAULT_FAVORITES),
-    recent: safeJson<string[]>(rec.value, []),
+    favorites: [...new Set(readList(fav.value, validName, DEFAULT_FAVORITES))],
+    recent: [...new Set(readList(rec.value, validName))].slice(0, 16),
     notes: note.value || "",
     lastTab: lastTabId,
-    bookmarks: safeJson<Bookmark[]>(bookmarks.value, []),
-    checklistDone: safeJson<string[]>(checklistDone.value, []),
+    bookmarks: readList(bookmarks.value, validBookmark).slice(0, 50),
+    checklistDone: [...new Set(readList(checklistDone.value, validName))],
   };
 }
 
 export async function saveOpenMode(value: OpenMode) {
-  await Preferences.set({ key: KEYS.openMode, value });
+  await put(KEYS.openMode, value);
 }
 export async function saveFavorites(value: string[]) {
-  await Preferences.set({ key: KEYS.favorites, value: JSON.stringify(value) });
+  await put(KEYS.favorites, JSON.stringify(value));
 }
 export async function saveRecent(value: string[]) {
-  await Preferences.set({ key: KEYS.recent, value: JSON.stringify(value.slice(0, 16)) });
+  await put(KEYS.recent, JSON.stringify(value.slice(0, 16)));
 }
 export async function saveNotes(value: string) {
-  await Preferences.set({ key: KEYS.notes, value });
+  await put(KEYS.notes, value);
 }
 export async function saveLastTab(value: TabId) {
-  await Preferences.set({ key: KEYS.lastTab, value });
+  await put(KEYS.lastTab, value);
 }
 export async function saveBookmarks(value: Bookmark[]) {
-  await Preferences.set({ key: KEYS.bookmarks, value: JSON.stringify(value.slice(0, 50)) });
+  await put(KEYS.bookmarks, JSON.stringify(value.filter(validBookmark).slice(0, 50)));
 }
 export async function saveChecklistDone(value: string[]) {
-  await Preferences.set({ key: KEYS.checklistDone, value: JSON.stringify(value) });
+  await put(KEYS.checklistDone, JSON.stringify(value));
 }
 export async function markOnboarded() {
-  await Preferences.set({ key: KEYS.onboard, value: "1" });
-  await Preferences.set({ key: KEYS.seenVersion, value: APP_VERSION });
+  await enqueue(async () => {
+    await Preferences.set({ key: KEYS.onboard, value: "1" });
+    await Preferences.set({ key: KEYS.seenVersion, value: APP_VERSION });
+  });
 }
 export async function markVersionSeen() {
-  await Preferences.set({ key: KEYS.seenVersion, value: APP_VERSION });
+  await put(KEYS.seenVersion, APP_VERSION);
 }
 export async function resetAllLocalData() {
-  await Preferences.clear();
+  await enqueue(async () => {
+    for (const key of Object.values(KEYS)) await Preferences.remove({ key });
+  });
 }
 
 export { DEFAULT_FAVORITES, KEYS };

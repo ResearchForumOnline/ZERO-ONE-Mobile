@@ -2,7 +2,7 @@
 
 # ZERO ONE Mobile
 
-Private **command center** for the TalkToAI stack — **OpenZero**, **ZeroThink**, **ZMail**, and **CallChat** — plus docs, tools, notes, and install links.
+Inspect V14 words offline, save notes on this device, and find setup guides for OpenZero, ZeroThink, TalkToAi Code, ZChip and CallChat. Network checks run on request.
 
 Available as:
 
@@ -10,30 +10,25 @@ Available as:
 - **Capacitor Android** app (`org.talktoai.zeroone`) with signed APK / AAB releases
 - **Capacitor iOS** project — open in Xcode on a Mac for TestFlight / App Store signing
 
-**Current mobile version: 0.4.0** (versionCode 7)
+**Current source version 0.5.0** (build 9). See the [candidate notes](release-mobile/RELEASE-NOTES-0.5.0.md).
+
+Open **Tools** to inspect a V14 word offline. The inspector shares the primary word table and signed interpretations with ZERO ONE Desktop 8.6.0. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). To compare all 16,384 recovery decisions with ZMath Code 0.1.9, put `zmath` on PATH and run `node scripts/check-v14.mjs` with Node 24.
 
 | Artifact | Where |
 |----------|--------|
 | PWA | https://talktoai.org/ZeroOne/app/ |
-| Latest APK (alias) | https://talktoai.org/ZeroOne/ZERO-ONE-android-latest.apk |
-| Signed APK 0.4.0 | https://talktoai.org/ZeroOne/ZERO-ONE-0.4.0-android-release.apk |
-| Play AAB | https://talktoai.org/ZeroOne/ZERO-ONE-0.4.0-android-release.aab |
-| Install hub | https://talktoai.org/ZeroOne/install/ |
-| Privacy | https://talktoai.org/ZeroOne/privacy-mobile.html |
-| Status JSON | https://talktoai.org/ZeroOne/status.json |
+| Android builds | [Official release assets and checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest) |
+| Privacy | [Mobile privacy summary](store/PRIVACY_MOBILE.md) |
+| Release metadata | [GitHub Releases API](https://api.github.com/repos/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest) |
 | Store guides | `store/PLAY_STORE.md`, `store/APP_STORE.md` |
 
 **Upload keystore** lives only on the build machine and GitHub Actions secrets — never in git.
 
-Desktop installers (stay signed-in, ZSEC) remain at [talktoai.org/ZeroOne](https://talktoai.org/ZeroOne/).
+Get [desktop installers](https://github.com/ResearchForumOnline/ZERO-ONE-Desktop/releases/latest) from the desktop repository.
 
-## What 0.4.0 improves
+## Android upgrade checks
 
-- Clearer wording (less jargon; honest “reachable” service checks)
-- What’s new + getting started checklists in the app
-- Notes: word count, share/export, confirmed reset
-- Always-current APK link (`ZERO-ONE-android-latest.apk`)
-- Official ZERO ONE logo on launcher, splash, PWA, and in-app chrome
+The tag workflow runs `node scripts/verify-android-release.mjs` before it publishes assets. It requires the tag to match the source version, the APK package to be `org.talktoai.zeroone`, the build number to match the catalog, and both signatures to verify with the same public certificate as the published 0.4.1 APK and AAB. An intentional key rotation needs a separate review of the upgrade path. The verification script only needs the public artifacts, Android build tools and a JDK.
 
 ## Quick start
 
@@ -83,7 +78,7 @@ Source mark: desktop repo `assets/zero-one-icon.png`.
 
 - Remote workspaces load over HTTPS only.
 - Service checks prove network reachability (not full account health).
-- Camera and microphone are only requested when CallChat needs them.
+- The mobile shell does not request camera or microphone permission. Sites opened in a separate browser manage their own permissions.
 - Notes, favorites, and bookmarks stay on-device in this shell.
 - Desktop **ZSEC** folder scanning is not part of the mobile shell.
 
