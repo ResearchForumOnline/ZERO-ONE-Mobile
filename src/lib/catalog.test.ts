@@ -9,6 +9,8 @@ import {
   TOOLS,
   appById,
   matchesAppQuery,
+  searchApps,
+  searchHelp,
   probeLabel,
 } from "./catalog";
 import { wordCount } from "./platform";
@@ -67,6 +69,22 @@ describe("catalog integrity", () => {
     expect(probeLabel("unreachable")).toBe("Unreachable");
     expect(probeLabel("checking")).toBe("Checking…");
     expect(probeLabel(undefined)).toBe("Not checked");
+  });
+  it("finds local project entries across fields and keeps the category filter", () => {
+    expect(searchApps(" ", "all")).toEqual(ALL_APPS);
+    expect(searchApps("FIT-3 voice", "all").map(app => app.id)).toEqual(["talk-code"]);
+    expect(searchApps("gguf fit3", "tools").map(app => app.id)).toEqual(["zchip"]);
+    expect(searchApps("gguf fit3", "ai")).toEqual([]);
+    expect(searchApps("V 14 z math", "all")[0]?.id).toBe("zmath");
+    expect(searchApps("agent zero talk to ai", "all")[0]?.id).toBe("talk-code");
+    for (const app of ALL_APPS) expect(searchApps(app.name, "all")[0]).toEqual(app);
+  });
+  it("searches bundled help questions, answers and tags together", () => {
+    expect(searchHelp("")).toEqual(ASSISTANT_FAQ);
+    expect(searchHelp("Brave pilot extension")[0]?.q).toBe("How does OpenZero Tab Pilot connect?");
+    expect(searchHelp("login signed")[0]?.q).toBe("How do I stay signed in?");
+    expect(searchHelp("unknown apk android")[0]?.q).toContain("Android warned me");
+    expect(searchHelp("install spaceship")).toEqual([]);
   });
 });
 

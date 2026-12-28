@@ -13,7 +13,6 @@ import {
   ALL_APPS,
   APP_BUILD,
   APP_VERSION,
-  ASSISTANT_FAQ,
   CHANGELOG,
   CORE_APPS,
   GETTING_STARTED,
@@ -22,7 +21,8 @@ import {
   TOOLS,
   appById,
   categoryLabel,
-  matchesAppQuery,
+  searchApps,
+  searchHelp,
   probeLabel,
 } from "./lib/catalog";
 import {
@@ -224,21 +224,8 @@ function AppShell() {
   ]);
 
 
-  const filteredApps = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return ALL_APPS.filter((app) => {
-      if (category !== "all" && app.category !== category) return false;
-      return matchesAppQuery(app, q);
-    });
-  }, [query, category]);
-
-  const filteredFaq = useMemo(() => {
-    const q = assistantFilter.trim().toLowerCase();
-    if (!q) return ASSISTANT_FAQ;
-    return ASSISTANT_FAQ.filter((item) =>
-      `${item.q} ${item.a} ${(item.tags || []).join(" ")}`.toLowerCase().includes(q),
-    );
-  }, [assistantFilter]);
+  const filteredApps = useMemo(() => searchApps(query, category), [query, category]);
+  const filteredFaq = useMemo(() => searchHelp(assistantFilter), [assistantFilter]);
 
   const openApp = useCallback(
     async (id: string) => {

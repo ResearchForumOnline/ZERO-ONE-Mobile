@@ -1,7 +1,8 @@
-import type { AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
+import type { AppCategory, AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
+import { rankSearch } from "./search";
 
-export const APP_VERSION = "0.6.0";
-export const APP_BUILD = 11;
+export const APP_VERSION = "0.7.0";
+export const APP_BUILD = 12;
 
 export const MOBILE_RELEASE = "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest";
 
@@ -370,6 +371,15 @@ export const GETTING_STARTED = [
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "0.7.0",
+    date: "2026-12-28",
+    highlights: [
+      "Find apps and help by combining keywords in any order, even offline.",
+      "Track all the bits you change in Tools. The inspector now remembers your starting payload.",
+      "Try cancellation to see how two wrong products can still give the right total.",
+    ],
+  },
+  {
     version: "0.6.0",
     date: "2026-12-28",
     highlights: [
@@ -471,18 +481,25 @@ export function probeLabel(state: string | undefined): string {
   }
 }
 
+function appFields(app: AppItem) {
+  return {
+    title: app.name,
+    keywords: [app.short, app.category, app.badge || "", ...(app.keywords || [])],
+    description: app.description + " " + app.tip,
+  };
+}
+
 export function matchesAppQuery(app: AppItem, q: string): boolean {
-  if (!q) return true;
-  const hay = [
-    app.name,
-    app.description,
-    app.short,
-    app.category,
-    app.badge || "",
-    app.tip,
-    ...(app.keywords || []),
-  ]
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(q);
+  return rankSearch([app], q, appFields).length > 0;
+}
+
+export function searchApps(query: string, category: AppCategory | "all") {
+  const pool = category === "all" ? ALL_APPS : ALL_APPS.filter(app => app.category === category);
+  return rankSearch(pool, query, appFields);
+}
+
+export function searchHelp(query: string) {
+  return rankSearch(ASSISTANT_FAQ, query, item => ({
+    title: item.q, description: item.a, keywords: item.tags,
+  }));
 }
