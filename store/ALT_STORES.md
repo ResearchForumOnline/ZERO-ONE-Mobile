@@ -1,7 +1,7 @@
 # ZERO ONE Mobile — alternate / free distribution channels
 
 **Package:** `org.talktoai.zeroone`  
-**GitHub release:** [0.6.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.6.0) (versionCode 11)<br>
+**GitHub release:** [0.7.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.7.0) (versionCode 12)<br>
 **License:** Apache-2.0  
 **Source:** https://github.com/ResearchForumOnline/ZERO-ONE-Mobile
 
@@ -9,17 +9,17 @@ This guide lists easy, free or low-friction ways to ship the Android app **outsi
 
 ---
 
-## Current public artifacts (0.6.0)
+## Current public artifacts (0.7.0)
 
 | Channel | URL / path |
 |---------|------------|
 | **PWA** (install from browser) | https://talktoai.org/ZeroOne/app/ |
-| **Signed APK** (upload keystore) | https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk |
-| **AAB** (Play upload) | https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.aab |
+| **Signed APK** (upload keystore) | https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/ZERO-ONE-0.7.0-android-release.apk |
+| **AAB** (Play upload) | https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/ZERO-ONE-0.7.0-android-release.aab |
 | **Privacy** | https://talktoai.org/ZeroOne/privacy-mobile.html |
 | **Local release copies** | `release-mobile/` (gitignored binaries; rebuild with `npm run android:release`) |
 
-Compare the SHA-256 digest of your download with the matching filename in the [published checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/SHA256SUMS-mobile-0.6.0.txt).
+Compare the SHA-256 digest of your download with the matching filename in the [published checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/SHA256SUMS-mobile-0.7.0.txt).
 
 ---
 
@@ -27,13 +27,9 @@ Compare the SHA-256 digest of your download with the matching filename in the [p
 
 **Effort:** low · **Cost:** free · **Audience:** developers, power users
 
-1. Tag the tree that matches Play versionCode (e.g. `v0.1.1` after `versionCode`/`versionName` are correct in `android/app/build.gradle`).
-2. Create a [GitHub Release](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases) on that tag.
-3. Attach:
-   - `ZERO-ONE-0.1.1-android-release.apk`
-   - optional: `.aab` (less useful for end users)
-   - paste SHA-256 from `scripts/verify-release-hashes.mjs` into the release notes
-4. Link the release from https://talktoai.org/ZeroOne/ and the README.
+1. Keep the source, Android version code and release notes in sync.
+2. A new version tag runs `android-ci.yml`. It verifies the package and signing identity, builds the APK and AAB, and publishes the files and SHA-256 checksums together.
+3. Verify the downloads before updating the links below. A GitHub release does not change the Play track.
 
 **Notes**
 
@@ -48,7 +44,7 @@ Compare the SHA-256 digest of your download with the matching filename in the [p
 
 Signed APK on GitHub
 
-- https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk
+- https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/ZERO-ONE-0.7.0-android-release.apk
 
 Checklist when shipping a new version:
 
@@ -117,7 +113,7 @@ Users add a source; Obtainium checks for new APKs and prompts to update.
 Suggested sources to document for users:
 
 1. **GitHub** → repo `ResearchForumOnline/ZERO-ONE-Mobile` (prefer Releases with attached APKs).
-2. **Direct APK URL** → `https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.6.0/ZERO-ONE-0.6.0-android-release.apk`<br>
+2. **Direct APK URL** → `https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/ZERO-ONE-0.7.0-android-release.apk`<br>
    (versioned filenames need a stable “latest” URL or GitHub Releases for smoother auto-detect.)
 
 **Maintainer tip:** publish a stable redirect or always attach APKs to GitHub Releases so Obtainium can track versions without manual URL edits each release.
