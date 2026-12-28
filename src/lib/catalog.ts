@@ -1,7 +1,7 @@
 import type { AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
 
-export const APP_VERSION = "0.5.1";
-export const APP_BUILD = 10;
+export const APP_VERSION = "0.6.0";
+export const APP_BUILD = 11;
 
 export const MOBILE_RELEASE = "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest";
 
@@ -369,6 +369,15 @@ export const GETTING_STARTED = [
 ];
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "0.6.0",
+    date: "2026-12-28",
+    highlights: [
+      "Try a signed dot product in Tools. Change the inputs and weights to see both products and their sum.",
+      "Tap any example word to inspect its bits and compare the two signed values.",
+      "Run the bundled ZMath program offline and view its source in the inspector.",
+    ],
+  },
   {
     version: "0.5.1",
     date: "2026-12-28",

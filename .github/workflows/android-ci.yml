@@ -174,5 +174,5 @@ jobs:
               "ZERO-ONE-${VER}-android-release.aab" \
               "SHA256SUMS-mobile-${VER}.txt" \
               --title "ZERO ONE Mobile ${VER}" \
-              --notes "Android release APK + Play AAB. PWA: https://talktoai.org/ZeroOne/app/ · Install hub: https://talktoai.org/ZeroOne/install/"
+              --notes-file "release-mobile/RELEASE-NOTES-${VER}.md"
           fi

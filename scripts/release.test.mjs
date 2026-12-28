@@ -10,6 +10,9 @@ const read = (name) => readFileSync(name, "utf8");
 it("uses the same version and build across web and native packages", () => {
   expect(JSON.parse(read("package.json")).version).toBe(APP_VERSION);
   expect(JSON.parse(read("package-lock.json")).packages[""].version).toBe(APP_VERSION);
+  const notes = read(`release-mobile/RELEASE-NOTES-${APP_VERSION}.md`);
+  expect(notes).toContain(`ZERO ONE Mobile ${APP_VERSION} · build ${APP_BUILD}`);
+  expect(read(".github/workflows/android-ci.yml")).toContain('--notes-file "release-mobile/RELEASE-NOTES-${VER}.md"');
   const android = read("android/app/build.gradle");
   expect(android.match(/versionName\s+"([^"]+)"/)?.[1]).toBe(APP_VERSION);
   expect(Number(android.match(/versionCode\s+(\d+)/)?.[1])).toBe(APP_BUILD);

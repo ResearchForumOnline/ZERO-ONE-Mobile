@@ -8,7 +8,7 @@ import { IconGrid, IconMore, IconNote, IconSearch, IconSpark, IconWrench } from 
 import { Toast } from "./components/Toast";
 import { Workspace } from "./components/Workspace";
 import { useAppState } from "./hooks/usePersistedState";
-import V14Panel from "./V14Panel";
+import V14Tool from "./V14Tool";
 import {
   ALL_APPS,
   APP_BUILD,
@@ -635,7 +635,7 @@ function AppShell() {
         {state.tab === "tools" && (
           <section className="pane" aria-label="Tools">
             <h2 className="section-title">Tools</h2>
-              <V14Panel />
+              <V14Tool />
               <p className="muted intro-line">Service checks measure whether each website responds.</p>
             <div className="tool-list">
               {TOOLS.map((tool) => (
