@@ -12,15 +12,16 @@ const text = file => readFileSync(file, "utf8");
 const run = (bin, args) => execFileSync(bin, args, { encoding: "utf8", windowsHide: true });
 const binary = name => name + (process.platform === "win32" ? ".exe" : "");
 
-function toolsDirectory() {
-  const root = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+// Hosted runners ship multiple versions. 37.0.0 changed the certificate label
+// to "V2 Signer:". Keep the verifier's output contract independent of the host.
+export const VERIFIER_BUILD_TOOLS = "36.0.0";
+
+export function toolsDirectory(root = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT) {
   assert.ok(root, "Android SDK is required");
-  const tools = join(root, "build-tools");
-  const selected = readdirSync(tools).filter(v => /^\d+\.\d+\.\d+$/.test(v))
-    .sort((a, b) => b.localeCompare(a, "en", { numeric: true }))
-    .find(v => existsSync(join(tools, v, "lib", "apksigner.jar")) && existsSync(join(tools, v, binary("aapt2"))));
-  assert.ok(selected, "No stable Android build tools found");
-  return join(tools, selected);
+  const tools = join(root, "build-tools", VERIFIER_BUILD_TOOLS);
+  assert.ok(existsSync(join(tools, "lib", "apksigner.jar")) && existsSync(join(tools, binary("aapt2"))),
+    "Release verification requires Android Build Tools " + VERIFIER_BUILD_TOOLS);
+  return tools;
 }
 
 export function verifyPackages(apk, aab, version, code) {
@@ -31,6 +32,7 @@ export function verifyPackages(apk, aab, version, code) {
   assert.deepEqual(pkg?.slice(1), [appId, String(code), version], "APK identity or version mismatch");
   const signature = run(jdk("java"), ["-jar", join(tools, "lib", "apksigner.jar"), "verify", "--print-certs", apk]);
   const certs = [...signature.matchAll(/^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})\r?$/gim)];
+  assert.ok(certs.length, "Could not read APK signing certificates from apksigner " + VERIFIER_BUILD_TOOLS);
   assert.deepEqual(certs.map(m => m[1].toLowerCase()), [signer], "The Android APK signing identity changed");
 
   const verified = run(jdk("jarsigner"), ["-J-Duser.language=en", "-verify", aab]);

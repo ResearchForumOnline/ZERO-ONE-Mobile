@@ -1,6 +1,9 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import { APP_BUILD, APP_VERSION } from "../src/lib/catalog";
+import { toolsDirectory, VERIFIER_BUILD_TOOLS } from "./verify-android-release.mjs";
 
 const read = (name) => readFileSync(name, "utf8");
 
@@ -25,6 +28,26 @@ it.each(["android-ci.yml", "android-release.yml"])("requests the compile SDK wit
     const packages = step.match(/^\s*packages:\s*['"]?([^'"\r\n]+)/m)?.[1].trim().split(/\s+/);
     expect(packages).toContain("platform-tools");
     expect(packages).toContain("platforms;android-" + sdk);
+    expect(packages).toContain("build-tools;" + VERIFIER_BUILD_TOOLS);
     expect(packages).not.toContain("tools");
+  }
+});
+
+it("refuses to substitute a newer apksigner when the pinned tools are missing", () => {
+  const sdk = mkdtempSync(join(tmpdir(), "zero-one-sdk-"));
+  const mockTools = version => {
+    const tools = join(sdk, "build-tools", version);
+    mkdirSync(join(tools, "lib"), { recursive: true });
+    writeFileSync(join(tools, "lib", "apksigner.jar"), "");
+    writeFileSync(join(tools, process.platform === "win32" ? "aapt2.exe" : "aapt2"), "");
+    return tools;
+  };
+  try {
+    mockTools("37.0.0");
+    expect(() => toolsDirectory(sdk)).toThrow(/requires Android Build Tools 36\.0\.0/);
+    const expected = mockTools("36.0.0");
+    expect(toolsDirectory(sdk)).toBe(expected);
+  } finally {
+    rmSync(sdk, { recursive: true, force: true });
   }
 });
