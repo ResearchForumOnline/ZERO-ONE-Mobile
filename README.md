@@ -10,7 +10,7 @@ Available as:
 - **Capacitor Android** app (`org.talktoai.zeroone`) with signed APK / AAB releases
 - **Capacitor iOS** project — open in Xcode on a Mac for TestFlight / App Store signing
 
-**Current source version 0.5.0** (build 9). See the [candidate notes](release-mobile/RELEASE-NOTES-0.5.0.md).
+**Current source version 0.5.1** (build 10). See the [candidate notes](release-mobile/RELEASE-NOTES-0.5.1.md).
 
 Open **Tools** to inspect a V14 word offline. The inspector shares the primary word table and signed interpretations with ZERO ONE Desktop 8.6.0. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). To compare all 16,384 recovery decisions with ZMath Code 0.1.9, put `zmath` on PATH and run `node scripts/check-v14.mjs` with Node 24.
 

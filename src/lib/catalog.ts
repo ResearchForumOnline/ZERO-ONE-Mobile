@@ -1,7 +1,7 @@
 import type { AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
 
-export const APP_VERSION = "0.5.0";
-export const APP_BUILD = 9;
+export const APP_VERSION = "0.5.1";
+export const APP_BUILD = 10;
 
 export const MOBILE_RELEASE = "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest";
 
@@ -370,7 +370,7 @@ export const GETTING_STARTED = [
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "0.5.0",
+    version: "0.5.1",
     date: "2026-12-28",
     highlights: [
       "Inspect V14 words offline in Tools and compare signed ZChip and ZMath values.",

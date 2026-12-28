@@ -6,7 +6,7 @@
 
 ## What the app is
 
-ZERO ONE Mobile 0.5.0 includes device notes, offline V14 tools, bookmarks and links to project guides and downloads.
+ZERO ONE Mobile 0.5.1 includes device notes, offline V14 tools, bookmarks and links to project guides and downloads.
 
 ## What we collect
 
