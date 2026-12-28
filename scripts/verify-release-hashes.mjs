@@ -30,24 +30,24 @@ const RELEASE_DIR = join(ROOT, "release-mobile");
 /** @typedef {{ fileName: string, sha256: string, sha512: string, bytes: number, url?: string }} Artifact */
 
 /** Expected digests of the signed GitHub release downloads. */
-const VERSION = "0.7.0";
-const VERSION_CODE = 12;
+const VERSION = "0.8.0";
+const VERSION_CODE = 13;
 
 /** @type {Artifact[]} */
 const EXPECTED = [
   {
-    "sha256": "020a2ee56eeb2bbf9afdd0e34ab87893895a209d2e8ba226362b1a43fd3c9419",
-    "url": "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/ZERO-ONE-0.7.0-android-release.apk",
-    "bytes": 5141757,
-    "fileName": "ZERO-ONE-0.7.0-android-release.apk",
-    "sha512": "bfe95fcb6d24887f38d1369851d40affb540a736faf666f56f3db9238a9e7e4358319247cdca9e388f7cf8054e4f68e00f49b37aa35a938e015fe7f9e40d8b78"
+    "sha256": "3fc86b3e2feceb2d73c2acde21e079c5637d89c2a4a1af5f3166426a57a9c600",
+    "url": "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.0/ZERO-ONE-0.8.0-android-release.apk",
+    "bytes": 5142496,
+    "fileName": "ZERO-ONE-0.8.0-android-release.apk",
+    "sha512": "bfc97e2e711d234278a24dee9fee70ccc3ab8456af1514fa03f3f5e2266918915288cc26ced788c29577a8ad067b17ea747f0ba2d8b3d5196018aa5e67d31db6"
   },
   {
-    "sha256": "c7cbba2a1ee652028f56bfd4e8366f261ef1acb5f482f3694c52f298f24b3a38",
-    "url": "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/ZERO-ONE-0.7.0-android-release.aab",
-    "bytes": 4886785,
-    "fileName": "ZERO-ONE-0.7.0-android-release.aab",
-    "sha512": "197882b79c0a0ba2c9f6edfc57bd4bbdab705db138f95e5161ef4a87ffff478222a7bcb95c160401d636267daa88de1f429c0757c7f972d870a3dbcf9e7bbf68"
+    "sha256": "aefa0f1aac046ad52e2a83c8f46b1d82c2593247c1bb7fa548f19e41ed8aa41b",
+    "url": "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.0/ZERO-ONE-0.8.0-android-release.aab",
+    "bytes": 4887530,
+    "fileName": "ZERO-ONE-0.8.0-android-release.aab",
+    "sha512": "2b188ab45654a93a851189a486027a2c9027d3d01262da55866f7699153c6c1688ee1eda6f9c627e79a61443132934336be5b317379c479395a43604ba69ce86"
   }
 ];
 

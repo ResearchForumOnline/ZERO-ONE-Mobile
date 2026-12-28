@@ -10,11 +10,11 @@ Available as:
 - **Capacitor Android** app (`org.talktoai.zeroone`) with signed APK / AAB releases
 - **Capacitor iOS** project — open in Xcode on a Mac for TestFlight / App Store signing
 
-**[Android 0.7.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.7.0)** (build 12) · [Download the signed APK](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/ZERO-ONE-0.7.0-android-release.apk) · [SHA-256 checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.7.0/SHA256SUMS-mobile-0.7.0.txt) · [Release notes](release-mobile/RELEASE-NOTES-0.7.0.md)
+**[Android 0.8.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.8.0)** (build 13) · [Download the signed APK](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.0/ZERO-ONE-0.8.0-android-release.apk) · [SHA-256 checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.0/SHA256SUMS-mobile-0.8.0.txt) · [Release notes](release-mobile/RELEASE-NOTES-0.8.0.md)
 
 Open **Tools** to inspect a V14 word offline. Try the signed dot product with inputs 3 and −4 and weights −5 and 2. The result is −23. Choose any binary word to inspect it.
 
-The [Mobile 0.8.0 source](release-mobile/RELEASE-NOTES-0.8.0.md) and Desktop 8.9.0 source use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[Mobile 0.8.0](release-mobile/RELEASE-NOTES-0.8.0.md) and the Desktop 8.9.0 source use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 See [offline search and bit edits](zmath/README.md) for the complete verification steps. In the inspector, expand **Compare signed weights** and choose **Try cancellation** to compare the products even when the two totals agree.
 
