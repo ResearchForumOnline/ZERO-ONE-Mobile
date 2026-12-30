@@ -24,12 +24,20 @@ export function toolsDirectory(root = process.env.ANDROID_HOME || process.env.AN
   return tools;
 }
 
+export function verifyApkMetadata(info, version, code) {
+  assert.ok(Number.isSafeInteger(code) && code > 13, "An update must upgrade build 13");
+  const pkg = info.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/m);
+  assert.deepEqual(pkg?.slice(1), [appId, String(code), version], "APK identity or version mismatch");
+  const target = Number(info.match(/^targetSdkVersion:'(\d+)'/m)?.[1]);
+  assert.ok(Number.isInteger(target) && target >= 36, "APK must target Android API 36 or newer");
+  assert.doesNotMatch(info, /^application-debuggable\b/m, "Release APK permits debugging");
+}
+
 export function verifyPackages(apk, aab, version, code) {
   const tools = toolsDirectory();
   const jdk = name => join(process.env.JAVA_HOME, "bin", binary(name));
   const info = run(join(tools, binary("aapt2")), ["dump", "badging", apk]);
-  const pkg = info.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/m);
-  assert.deepEqual(pkg?.slice(1), [appId, String(code), version], "APK identity or version mismatch");
+  verifyApkMetadata(info, version, code);
   const signature = run(jdk("java"), ["-jar", join(tools, "lib", "apksigner.jar"), "verify", "--print-certs", apk]);
   const certs = [...signature.matchAll(/^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})\r?$/gim)];
   assert.ok(certs.length, "Could not read APK signing certificates from apksigner " + VERIFIER_BUILD_TOOLS);
@@ -56,7 +64,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const code = Number(catalog.match(/export const APP_BUILD = (\d+);/)?.[1]);
   assert.equal(process.env.GITHUB_REF_NAME, "v" + version, "Tag must match package.json");
   assert.equal(catalog.match(/export const APP_VERSION = "([^"]+)";/)?.[1], version);
-  assert.ok(Number.isInteger(code) && code > 8, "A release must upgrade build 8");
   const dir = "android/app/build/outputs";
   verifyPackages(onlyOutput(dir + "/apk/release", ".apk"), onlyOutput(dir + "/bundle/release", ".aab"), version, code);
 }

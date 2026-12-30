@@ -18,7 +18,7 @@ The compiler enumerates all 160 transitions and ranks into a small TypeScript ta
 
 ## Reproduce
 
-From the repository root with Node 24 and ZMath Code 0.1.12 on PATH, run
+From the repository root with Node 24 and ZMath Code 0.1.16 on PATH, run
 
     node scripts/check-v14.mjs --host zmath
 
@@ -39,7 +39,7 @@ The app uses one live Capacitor subscription. If registration completes after th
 
 The compiler evaluates two full sets of 128 states for the bundled [lookup tables](../src/lib/navigation-table.ts). The native callback can use this result immediately, including in WebViews without BigInt. React updates the screen and Capacitor owns native actions. The tests check 16,384 combined states and delayed listener cleanup. They simulate the Android bridge and do not require a connected phone.
 
-From the repository root with Node 24, project dependencies and ZMath Code 0.1.12, run
+From the repository root with Node 24, project dependencies and ZMath Code 0.1.16, run
 
     node scripts/navigation-table.mjs --check zmath
     node node_modules/vitest/vitest.mjs run src/lib/navigation.test.ts
@@ -49,3 +49,7 @@ After a policy edit, use `node scripts/navigation-table.mjs --write zmath` and r
 ### Service checks
 
 The same program maps 16 combinations of pending, unknown, reachable and unreachable results to a summary. A partial batch cannot report that all services are reachable. Repeated button presses share a single active batch. Only an explicit check contacts the existing list of services. Tests use local promises without making network requests.
+
+## Batch inspection
+
+Open **Check a list of V14 words** in the inspector. Paste up to 128 words, review invalid or unresolved entries and select any valid row to inspect the original bits. The list is processed locally and suggestions are never applied automatically. The inspection_status function in inspect.zm classifies each word.

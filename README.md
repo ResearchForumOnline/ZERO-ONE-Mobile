@@ -14,13 +14,13 @@ Available as:
 
 Open **Tools** to inspect a V14 word offline. Try the signed dot product with inputs 3 and −4 and weights −5 and 2. The result is −23. Choose any binary word to inspect it.
 
-[Mobile 0.8.0](release-mobile/RELEASE-NOTES-0.8.0.md) and the Desktop 8.9.0 source use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [Mobile 0.8.1 source](release-mobile/RELEASE-NOTES-0.8.1.md) adds offline batch inspection of up to 128 V14 words. The Mobile 0.8.1 and Desktop 8.9.1 sources use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 See [offline search and bit edits](zmath/README.md) for the complete verification steps. In the inspector, expand **Compare signed weights** and choose **Try cancellation** to compare the products even when the two totals agree.
 
-Developers can regenerate the module with [ZMath Code 0.1.12](https://github.com/ResearchForumOnline/ZMath-Code) by writing to an unused path with `zmath emit-host zmath/inspect.zm -o inspect.mjs` and comparing it to `src/inspect.mjs`. To compare all 16,384 recovery decisions with the external compiler, put `zmath` 0.1.9 or later on PATH and run `node scripts/check-v14.mjs` with Node 24.
+Developers can regenerate the module with [ZMath Code 0.1.16](https://github.com/ResearchForumOnline/ZMath-Code) by writing to an unused path with `zmath emit-host zmath/inspect.zm -o inspect.mjs` and comparing it to `src/inspect.mjs`. To compare all 16,384 recovery decisions with the external compiler, put `zmath` 0.1.9 or later on PATH and run `node scripts/check-v14.mjs` with Node 24.
 
-Use `node scripts/check-v14.mjs --host /path/to/zmath` with version 0.1.12 to compare the bundled module with a fresh build as well.
+Use `node scripts/check-v14.mjs --host /path/to/zmath` with version 0.1.16 to compare the bundled module with a fresh build as well.
 
 | Artifact | Where |
 |----------|--------|
@@ -36,7 +36,7 @@ Get [desktop installers](https://github.com/ResearchForumOnline/ZERO-ONE-Desktop
 
 ## Android upgrade checks
 
-The tag workflow runs `node scripts/verify-android-release.mjs` before it publishes assets. It requires the tag to match the source version, the APK package to be `org.talktoai.zeroone`, the build number to match the catalog, and both signatures to verify with the same public certificate as the published 0.4.1 APK and AAB. An intentional key rotation needs a separate review of the upgrade path. The verification script only needs the public artifacts, Android build tools and a JDK.
+The tag workflow runs `node scripts/verify-android-release.mjs` before it publishes assets. It requires the tag to match the source version, the APK package to be `org.talktoai.zeroone`, the build number to match the catalog and exceed 13, a non-debuggable APK targeting API 36 or later, and both signatures to verify with the same public certificate as the published 0.4.1 APK and AAB. An intentional key rotation needs a separate review of the upgrade path. The verification script only needs the public artifacts, Android build tools and a JDK.
 
 ## Quick start
 
@@ -60,6 +60,25 @@ npm run cap:sync
 npx cap open android
 npx cap open ios   # macOS + Xcode
 ```
+
+### Android 16 release checks
+
+The Android shell compiles against API 36 and targets API 36. Its minimum stays at API 23. Capacitor adds system-bar and display-cutout margins on Android 15 and later. Check both gesture and three-button navigation on a device, including Back with an unsaved note open.
+
+Use Node 24, JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. The project pins Android Gradle Plugin 8.10.1 and the Gradle 8.11.1 distribution checksum. Install dependencies with `npm ci` in a clean checkout.
+
+```bash
+python scripts/bump-android-version.py --check
+python scripts/test_android_version.py
+npm run check
+npx cap sync android
+cd android
+./gradlew :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease --max-workers=1
+```
+
+On Windows use `gradlew.bat`. Run the version helper without `--check` to sync the Gradle fields after updating the package and mobile catalog. It refuses downgrades and reused build numbers when changing versions.
+
+A clean checkout without local signing configuration produces unsigned packages. They are for review only. The host tests check the offline inspector, bundled bridge settings and network policy. Run the device tests separately with a signed test build.
 
 ### Android release (local)
 

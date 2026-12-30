@@ -1,8 +1,8 @@
 import type { AppCategory, AppItem, ChangelogEntry, FaqItem, ToolItem } from "./types";
 import { rankSearch } from "./search";
 
-export const APP_VERSION = "0.8.0";
-export const APP_BUILD = 13;
+export const APP_VERSION = "0.8.1";
+export const APP_BUILD = 14;
 
 export const MOBILE_RELEASE = "https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/latest";
 
@@ -370,6 +370,15 @@ export const GETTING_STARTED = [
 ];
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "0.8.1",
+    date: "2026-12-30",
+    highlights: [
+      "Compare up to 128 V14 words offline. Paste your own list or try the sample in Tools.",
+      "See separate counts for exact words, possible matches, unresolved words and invalid entries.",
+      "Tap a valid word to inspect its bits. Your original list stays unchanged.",
+    ],
+  },
   {
     version: "0.8.0",
     date: "2026-12-28",

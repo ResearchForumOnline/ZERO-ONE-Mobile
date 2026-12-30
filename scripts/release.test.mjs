@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { APP_BUILD, APP_VERSION } from "../src/lib/catalog";
-import { toolsDirectory, VERIFIER_BUILD_TOOLS } from "./verify-android-release.mjs";
+import { toolsDirectory, VERIFIER_BUILD_TOOLS, verifyApkMetadata } from "./verify-android-release.mjs";
 
 const read = (name) => readFileSync(name, "utf8");
 
@@ -53,4 +53,30 @@ it("refuses to substitute a newer apksigner when the pinned tools are missing", 
   } finally {
     rmSync(sdk, { recursive: true, force: true });
   }
+});
+
+it("keeps the Android 16 target, Gradle checksum and automatic system margins in the release", () => {
+  const sdk = read("android/variables.gradle");
+  const compile = Number(sdk.match(/compileSdkVersion\s*=\s*(\d+)/)?.[1]);
+  const target = Number(sdk.match(/targetSdkVersion\s*=\s*(\d+)/)?.[1]);
+  expect(target).toBeGreaterThanOrEqual(36);
+  expect(compile).toBeGreaterThanOrEqual(target);
+  expect(read("android/gradle/wrapper/gradle-wrapper.properties"))
+    .toMatch(/^distributionSha256Sum=[a-f0-9]{64}\r?$/m);
+  expect(read("capacitor.config.ts")).toContain('adjustMarginsForEdgeToEdge: "auto"');
+});
+
+it("rejects an outdated target, stale build, debug APK or wrong package before release", () => {
+  const info = [
+    "package: name='org.talktoai.zeroone' versionCode='14' versionName='0.8.1'",
+    "sdkVersion:'23'",
+    "targetSdkVersion:'36'",
+  ].join("\r\n");
+  expect(() => verifyApkMetadata(info, "0.8.1", 14)).not.toThrow();
+  expect(() => verifyApkMetadata(info.replace("36", "35"), "0.8.1", 14)).toThrow(/API 36/);
+  expect(() => verifyApkMetadata(info.split("targetSdkVersion")[0], "0.8.1", 14)).toThrow(/API 36/);
+  expect(() => verifyApkMetadata(info, "0.8.1", 13)).toThrow(/upgrade build 13/);
+  expect(() => verifyApkMetadata(info.replace("zeroone", "zeroone.debug"), "0.8.1", 14)).toThrow(/identity/);
+  expect(() => verifyApkMetadata(info, "0.8.2", 14)).toThrow(/identity/);
+  expect(() => verifyApkMetadata(info + "\napplication-debuggable\n", "0.8.1", 14)).toThrow(/debugging/);
 });

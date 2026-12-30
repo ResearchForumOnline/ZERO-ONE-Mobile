@@ -21,6 +21,7 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    adjustMarginsForEdgeToEdge: "auto",
     backgroundColor: "#05070b",
   },
   ios: {

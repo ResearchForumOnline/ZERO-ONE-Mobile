@@ -1,13 +1,13 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
 buildscript {
-    
+    ext.androidPluginVersion = "8.10.1"
     repositories {
         google()
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.7.2'
+        classpath "com.android.tools.build:gradle:$androidPluginVersion"
         classpath 'com.google.gms:google-services:4.4.2'
 
         // NOTE: Do not place your application dependencies here; they belong
@@ -16,6 +16,21 @@ buildscript {
 }
 
 apply from: "variables.gradle"
+
+// Capacitor modules declare their own buildscript. Use one Android toolchain
+// for the app, plugins and the generated Cordova bridge after each sync.
+subprojects { module ->
+    module.buildscript.configurations.classpath.resolutionStrategy.force(
+        "com.android.tools.build:gradle:${rootProject.ext.androidPluginVersion}"
+    )
+    ["com.android.application", "com.android.library"].each { id ->
+        module.pluginManager.withPlugin(id) {
+            module.androidComponents.finalizeDsl { config ->
+                config.buildToolsVersion = "36.0.0"
+            }
+        }
+    }
+}
 
 allprojects {
     repositories {
