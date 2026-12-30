@@ -10,11 +10,11 @@ Available as:
 - **Capacitor Android** app (`org.talktoai.zeroone`) with signed APK / AAB releases
 - **Capacitor iOS** project — open in Xcode on a Mac for TestFlight / App Store signing
 
-**[Android 0.8.0](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.8.0)** (build 13) · [Download the signed APK](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.0/ZERO-ONE-0.8.0-android-release.apk) · [SHA-256 checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.0/SHA256SUMS-mobile-0.8.0.txt) · [Release notes](release-mobile/RELEASE-NOTES-0.8.0.md)
+**[Android 0.8.1](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/tag/v0.8.1)** (build 14) · [Download the signed APK](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.1/ZERO-ONE-0.8.1-android-release.apk) · [SHA-256 checksums](https://github.com/ResearchForumOnline/ZERO-ONE-Mobile/releases/download/v0.8.1/SHA256SUMS-mobile-0.8.1.txt) · [Release notes](release-mobile/RELEASE-NOTES-0.8.1.md)
 
 Open **Tools** to inspect a V14 word offline. Try the signed dot product with inputs 3 and −4 and weights −5 and 2. The result is −23. Choose any binary word to inspect it.
 
-The [Mobile 0.8.1 source](release-mobile/RELEASE-NOTES-0.8.1.md) adds offline batch inspection of up to 128 V14 words. The Mobile 0.8.1 and Desktop 8.9.1 sources use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The [Mobile 0.8.1 release](release-mobile/RELEASE-NOTES-0.8.1.md) adds offline batch inspection of up to 128 V14 words. The Mobile 0.8.1 and Desktop 8.9.1 sources use the same [ZMath program](zmath/inspect.zm) and bundled [JavaScript module](src/inspect.mjs). No compiler or network is needed. Integer word mapping adapted from Shafaet Brady Hussain’s [Quantum Seal V](https://doi.org/10.5281/zenodo.25464668), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 See [offline search and bit edits](zmath/README.md) for the complete verification steps. In the inspector, expand **Compare signed weights** and choose **Try cancellation** to compare the products even when the two totals agree.
 
